@@ -82,3 +82,5 @@ macwandarell | #11 | Architecture decisions, diagrams and SQLite schema.
 Formal PR review decisions are recorded separately on GitHub.
 
 Day 3 SQLite posting and retry work (#17) was drafted by Codex and personally verified by macwandarell, per the team's confirmation on 29 November 2026. Files: pom.xml, ScaffoldTest.java, LedgerDatabase.java, SqliteLedgerDatabase.java, LedgerFailure.java and the posting-related portions of WalletLedger.java.
+
+Day 3 wallet and HTTP work (#16) was drafted by Codex and personally checked by vedant010107 per the team's confirmation. Files: LedgerErrors.java, LedgerHttpFilter.java, WalletController.java and the wallet and identity portions of WalletLedger.java.
