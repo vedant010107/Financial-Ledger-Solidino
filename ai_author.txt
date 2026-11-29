@@ -102,3 +102,5 @@ Day 3 SQLite posting and retry work (#17) was drafted by Codex and personally ve
 Day 3 wallet and HTTP work (#16) was drafted by Codex and personally checked by vedant010107 per the team's confirmation. Files: LedgerErrors.java, LedgerHttpFilter.java, WalletController.java and the wallet and identity portions of WalletLedger.java.
 
 Day 3 acceptance and recovery checks (#18) were drafted by Codex and personally verified by 1Vedansh per the team's confirmation. Scope: tools/test_day3.py, CI execution, README instructions and the Day 3 vault record.
+
+Day 4 reconciliation (#24): Codex drafted LedgerAudit.java, the reconciliation portions of WalletController.java and LedgerHttpFilter.java, tools/ledger_client.py, tools/test_reconciliation.py and the corresponding CI step. The team confirmed macwandarell personally checked this work on 29 November 2026.
