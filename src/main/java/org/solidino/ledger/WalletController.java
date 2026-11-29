@@ -14,8 +14,10 @@ import org.springframework.web.bind.annotation.*;
 final class WalletController {
     private final WalletLedger ledger;
     private final ObjectReader reader;
-    WalletController(WalletLedger ledger, ObjectMapper mapper) {
+    private final LedgerAudit audit;
+    WalletController(WalletLedger ledger, ObjectMapper mapper, LedgerAudit audit) {
         this.ledger = ledger;
+        this.audit = audit;
         reader = mapper.reader().with(JsonParser.Feature.STRICT_DUPLICATE_DETECTION)
                 .with(DeserializationFeature.FAIL_ON_TRAILING_TOKENS);
     }
@@ -102,6 +104,12 @@ final class WalletController {
         JsonNode data=body(req,"from_wallet_id","to_wallet_id","amount_minor");
         return posted(ledger.post(owner,key(req),id(data.get("from_wallet_id").textValue()),
                 id(data.get("to_wallet_id").textValue()),amount(data.get("amount_minor"))));
+    }
+
+    @GetMapping("/admin/reconcile")
+    Object reconcile(HttpServletRequest req) {
+        caller(req,true);
+        return audit.report();
     }
 
     private static ResponseEntity<byte[]> posted(WalletLedger.Posting result) {
