@@ -106,6 +106,13 @@ final class WalletController {
                 id(data.get("to_wallet_id").textValue()),amount(data.get("amount_minor"))));
     }
 
+    @PostMapping("/transfers/{transaction_id}/reversal")
+    ResponseEntity<byte[]> reverse(HttpServletRequest req,@PathVariable("transaction_id") String original) throws IOException {
+        String admin = caller(req,true);
+        if (req.getContentLengthLong() > 0) body(req);
+        return posted(ledger.reverse(admin,key(req),id(original)));
+    }
+
     @GetMapping("/admin/reconcile")
     Object reconcile(HttpServletRequest req) {
         caller(req,true);
