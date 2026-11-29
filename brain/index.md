@@ -21,3 +21,4 @@ Open the brain directory as an Obsidian vault. Research notes enter through brai
 [[knowledge-provenance]] describes the authorship convention. [[day-1-ai-session]] records the drafting and checks.
 Stage 2 design and skill evaluation results are in [[day-2-design-review]].
 Day 3 wallet and transfer checks are recorded in [[day-3-wallets-transfers]].
+Day 4 audit, recovery and workload evidence is in [[day-4-verification]].

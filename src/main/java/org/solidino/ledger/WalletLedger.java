@@ -117,14 +117,9 @@ final class WalletLedger {
         }
         byte[] fingerprint = hash(json(input));
         return store.write(db -> {
-            var prior = db.query("SELECT fingerprint,response FROM retries WHERE caller=? AND operation=? AND retry_key=?",
-                    (rs,n) -> {
-                        if (!MessageDigest.isEqual(fingerprint,rs.getBytes(1))) {
-                            throw new LedgerFailure(409,"idempotency_key_reused","Key already used with different input.");
-                        }
-                        return new Posting(rs.getBytes(2),true);
-                    },caller,operation,key);
-            if (!prior.isEmpty()) return prior.get(0);
+            Posting saved = replay(db, caller, operation, key, fingerprint);
+            if (saved != null) return saved;
+
             Account credit = account(db,to);
             Account debit;
             if (from == null) {
@@ -137,32 +132,71 @@ final class WalletLedger {
                 if (!debit.currency().equals(credit.currency())) throw new LedgerFailure(400,"currency_mismatch","Wallet currencies differ.");
                 if (debit.balance() < amount) throw new LedgerFailure(409,"insufficient_funds","Insufficient funds.");
             }
-            long afterDebit;
-            long afterCredit;
-            try {
-                afterDebit = Math.subtractExact(debit.balance(),amount);
-                afterCredit = Math.addExact(credit.balance(),amount);
-            } catch (ArithmeticException limit) {
-                throw new LedgerFailure(409,"balance_limit_exceeded","Result exceeds the balance limit.");
-            }
-            String id = UUID.randomUUID().toString();
-            long seq = db.queryForObject("SELECT coalesce(max(sequence),0)+1 FROM postings",Long.class);
-            String prev = db.queryForObject("SELECT coalesce((SELECT digest FROM postings ORDER BY sequence DESC LIMIT 1),?)",
-                    String.class,"0".repeat(64));
-            String timestamp = new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now());
-            String digest = HexFormat.of().formatHex(hash(json(Arrays.asList(1,prev,seq,id,timestamp,operation,credit.currency(),
-                    amount,null,List.of(debit.id(),amount),List.of(credit.id(),amount)))));
-            db.update("INSERT INTO postings(sequence,id,kind,currency,amount_minor,posted_at,digest) VALUES(?,?,?,?,?,?,?)",
-                    seq,id,operation,credit.currency(),amount,timestamp,digest);
-            String entry = "INSERT INTO entries(posting_id,currency,amount_minor,account_id,side) VALUES(?,?,?,?,?)";
-            db.update(entry,id,debit.currency(),amount,debit.id(),"debit");
-            db.update(entry,id,credit.currency(),amount,credit.id(),"credit");
-            db.update("UPDATE accounts SET balance_minor=? WHERE id=?",afterDebit,debit.id());
-            db.update("UPDATE accounts SET balance_minor=? WHERE id=?",afterCredit,credit.id());
-            byte[] result = json(from == null ? Map.of("transaction_id",id) :
-                    Map.of("transaction_id",id,"from_balance_minor",afterDebit,"to_balance_minor",afterCredit));
-            db.update("INSERT INTO retries VALUES(?,?,?,?,?,?,?)",caller,operation,key,fingerprint,id,201,result);
-            return new Posting(result,false);
+            return append(db, caller, operation, key, fingerprint, debit, credit, amount, null);
         });
+    }
+
+    private static Posting replay(JdbcTemplate db, String caller, String operation, String key, byte[] fingerprint) {
+        var prior = db.query("SELECT fingerprint,response FROM retries WHERE caller=? AND operation=? AND retry_key=?",
+                (rs,n) -> {
+                    if (!MessageDigest.isEqual(fingerprint,rs.getBytes(1))) {
+                        throw new LedgerFailure(409,"idempotency_key_reused","Key already used with different input.");
+                    }
+                    return new Posting(rs.getBytes(2),true);
+                },caller,operation,key);
+        return prior.isEmpty() ? null : prior.get(0);
+    }
+
+    Posting reverse(String caller, String key, String original) {
+        byte[] fingerprint = hash(json(new TreeMap<>(Map.of("operation","reversal","transaction_id",original))));
+        return store.write(db -> {
+            Posting saved = replay(db,caller,"reversal",key,fingerprint);
+            if (saved != null) return saved;
+            var kinds = db.queryForList("SELECT kind FROM postings WHERE id=?", String.class, original);
+            if (kinds.isEmpty()) throw new LedgerFailure(404,"transaction_not_found","Unknown transaction.");
+            if (kinds.get(0).equals("reversal")) throw new LedgerFailure(409,"reversal_of_reversal","Cannot reverse a reversal.");
+            if (db.queryForObject("SELECT count(*) FROM postings WHERE original_id=?",Integer.class,original) != 0)
+                throw new LedgerFailure(409,"already_reversed","Transaction already reversed.");
+            String accounts = "SELECT a.id,a.owner_id,a.currency,a.balance_minor FROM entries e JOIN accounts a "
+                    + "ON a.id=e.account_id WHERE e.posting_id=? AND e.side=?";
+            org.springframework.jdbc.core.RowMapper<Account> row = (rs,n) ->
+                    new Account(rs.getString(1),rs.getString(2),rs.getString(3),rs.getLong(4));
+            Account debit = db.queryForObject(accounts,row,original,"credit");
+            Account credit = db.queryForObject(accounts,row,original,"debit");
+            long amount = db.queryForObject("SELECT amount_minor FROM postings WHERE id=?",Long.class,original);
+            if (debit.owner()!=null && debit.balance()<amount)
+                throw new LedgerFailure(409,"insufficient_funds","Insufficient funds to reverse transaction.");
+            return append(db,caller,"reversal",key,fingerprint,debit,credit,amount,original);
+        });
+    }
+
+    private Posting append(JdbcTemplate db, String caller, String operation, String key, byte[] fingerprint,
+                           Account debit, Account credit, long amount, String original) {
+        long afterDebit;
+        long afterCredit;
+        try {
+            afterDebit = Math.subtractExact(debit.balance(),amount);
+            afterCredit = Math.addExact(credit.balance(),amount);
+        } catch (ArithmeticException limit) {
+            throw new LedgerFailure(409,"balance_limit_exceeded","Result exceeds the balance limit.");
+        }
+        String id = UUID.randomUUID().toString();
+        long seq = db.queryForObject("SELECT coalesce(max(sequence),0)+1 FROM postings",Long.class);
+        String prev = db.queryForObject("SELECT coalesce((SELECT digest FROM postings ORDER BY sequence DESC LIMIT 1),?)",
+                String.class,"0".repeat(64));
+        String timestamp = new DateTimeFormatterBuilder().appendInstant(3).toFormatter().format(Instant.now());
+        String digest = HexFormat.of().formatHex(hash(json(Arrays.asList(1,prev,seq,id,timestamp,operation,credit.currency(),
+                amount,original,List.of(debit.id(),amount),List.of(credit.id(),amount)))));
+        db.update("INSERT INTO postings(sequence,id,kind,currency,amount_minor,posted_at,digest,original_id) VALUES(?,?,?,?,?,?,?,?)",
+                seq,id,operation,credit.currency(),amount,timestamp,digest,original);
+        String entry = "INSERT INTO entries(posting_id,currency,amount_minor,account_id,side) VALUES(?,?,?,?,?)";
+        db.update(entry,id,debit.currency(),amount,debit.id(),"debit");
+        db.update(entry,id,credit.currency(),amount,credit.id(),"credit");
+        db.update("UPDATE accounts SET balance_minor=? WHERE id=?",afterDebit,debit.id());
+        db.update("UPDATE accounts SET balance_minor=? WHERE id=?",afterCredit,credit.id());
+        byte[] result = json(!operation.equals("transfer") ? Map.of("transaction_id",id) :
+                Map.of("transaction_id",id,"from_balance_minor",afterDebit,"to_balance_minor",afterCredit));
+        db.update("INSERT INTO retries VALUES(?,?,?,?,?,?,?)",caller,operation,key,fingerprint,id,201,result);
+        return new Posting(result,false);
     }
 }

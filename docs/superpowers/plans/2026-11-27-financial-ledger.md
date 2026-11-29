@@ -40,9 +40,10 @@ Build the reviewed Financial Ledger REST API with Java 21, Spring Boot and SQLit
 
 **Dependency.** Integrated Day 3 build with durable sequencing, digest creation, retry storage and concurrent posting.
 
-- **A:** Implement authorized, linked, once-only reversals with replay. Verify balanced inverse entries, preserved original history, competing reversals, reversal-of-reversal rejection and rejection when funds have been spent. Complete endpoint authorization and strict HTTP contract coverage.
-- **B:** Implement read-only reconciliation on one consistent snapshot. Independently recompute balances, per-currency totals and the digest chain. Verify references, posting amounts, sequence continuity and reversal relationships. Test valid and deliberately corrupted disposable fixtures, wide totals, consistent backup and restored state.
-- **C:** Deliver simulate-transfer/SKILL.md with executable assertions and captured output. Run the concurrency and benchmark suites, coordinate Windows/Linux CI, maintain the defect log and add a regression test for each significant defect.
+Day 4 has two owners. 1Vedansh is the requested reviewer for macwandarell's reconciliation PR; vedant010107 is the requested reviewer for 1Vedansh's reversals and workloads PR. The team records review IDs in its physical review book.
+
+- **1Vedansh** owns reversals, authorization and replay, the transfer simulation, shared-wallet concurrency and the latency benchmark (#23).
+- **macwandarell** owns reconciliation, digest and reference checks, wide totals, corruption and backup/restore fixtures, CI coverage, defect records and Stage 3 evidence (#24).
 
 **Deliverables and checks.** Pass AC-4–AC-5 and run all FR, IR, NFR and testing requirements from the trace matrix. A completed check of a corrupted fixture returns HTTP 200 with ok=false and identifies the affected record. Run at least 100 simultaneous shared-wallet attempts and account for every outcome. Separately benchmark the reconciled 10,000-transaction INR dataset, using the SRS starting balances, 20 warm-ups and 10 clients issuing 10 timed transfers each. At least 95 of 100 must succeed within two seconds and reconciliation must pass. Record hardware, latency percentiles, exact arithmetic/overflow, sanitized errors, rollback/restart and isolated database cleanup results. Deliver the CI/test plan and results, skill evaluations, defect log, updated trace links and Stage 3 retrospective.
 
