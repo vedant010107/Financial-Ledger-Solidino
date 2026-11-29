@@ -39,7 +39,10 @@ final class LedgerHttpFilter extends OncePerRequestFilter {
         return switch (path) {
             case "/users", "/wallets", "/transfers", "/admin/fund" -> "POST";
             case "/health", "/admin/reconcile" -> "GET";
-            default -> path.matches("/wallets/[^/]+(?:/entries)?") ? "GET" : null;
+            default -> {
+                if (path.matches("/transfers/[^/]+/reversal")) yield "POST";
+                yield path.matches("/wallets/[^/]+(?:/entries)?") ? "GET" : null;
+            }
         };
     }
 }
