@@ -38,7 +38,7 @@ final class LedgerHttpFilter extends OncePerRequestFilter {
     private static String allowedMethod(String path) {
         return switch (path) {
             case "/users", "/wallets", "/transfers", "/admin/fund" -> "POST";
-            case "/health" -> "GET";
+            case "/health", "/admin/reconcile" -> "GET";
             default -> path.matches("/wallets/[^/]+(?:/entries)?") ? "GET" : null;
         };
     }
