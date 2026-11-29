@@ -22,6 +22,12 @@ jobs:
         run: python tools/local_check.py
       - name: Verify wallet and transfer behavior over loopback
         run: python tools/test_day3.py
+      - name: Simulate a transfer and reconcile
+        run: python tools/simulate_transfer.py
+      - name: Verify reversals, audit integrity, concurrency and recovery
+        run: python tools/test_day4.py
+      - name: Measure transfer latency on a reconciled 10000-posting ledger
+        run: python tools/benchmark_day4.py
       - name: Verify reconciliation and recovery
         run: python tools/test_reconciliation.py
       - run: python -m unittest discover -s tests -v

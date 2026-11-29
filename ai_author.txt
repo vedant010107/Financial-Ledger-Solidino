@@ -103,4 +103,22 @@ Day 3 wallet and HTTP work (#16) was drafted by Codex and personally checked by 
 
 Day 3 acceptance and recovery checks (#18) were drafted by Codex and personally verified by 1Vedansh per the team's confirmation. Scope: tools/test_day3.py, CI execution, README instructions and the Day 3 vault record.
 
+Day 4 local implementation and verification by Codex (29 November 2026)
+.agents/skills/simulate-transfer/SKILL.md
+brain/projects/day-4-verification.md
+src/main/java/org/solidino/ledger/LedgerAudit.java
+tools/benchmark_day4.py
+tools/simulate_transfer.py
+tools/test_day4.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+docs/superpowers/plans/2026-11-27-financial-ledger.md
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+Assigned teammates: 1Vedansh (#23) and macwandarell (#24). The team reports that physical review IDs are kept in its book. The team confirmed both assigned teammates personally checked their Day 4 work.
+
 Day 4 reconciliation (#24): Codex drafted LedgerAudit.java, the reconciliation portions of WalletController.java and LedgerHttpFilter.java, tools/ledger_client.py, tools/test_reconciliation.py and the corresponding CI step. The team confirmed macwandarell personally checked this work on 29 November 2026.
+
+Day 4 reversals, simulation and workloads (#23): the team confirmed 1Vedansh personally checked this work. The drafting and local test execution are recorded above.
