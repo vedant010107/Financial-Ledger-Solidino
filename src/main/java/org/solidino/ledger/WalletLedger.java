@@ -7,6 +7,7 @@ import java.security.*;
 import java.time.Instant;
 import java.time.format.DateTimeFormatterBuilder;
 import java.util.*;
+import org.springframework.beans.factory.annotation.Value;
 import org.springframework.jdbc.core.JdbcTemplate;
 import org.springframework.stereotype.Service;
 
@@ -20,10 +21,13 @@ final class WalletLedger {
     }
     private final LedgerDatabase store;
     private final ObjectMapper mapper;
+    private final byte[] administrator;
+    private final SecureRandom random = new SecureRandom();
 
-    WalletLedger(LedgerDatabase store, ObjectMapper mapper) {
+    WalletLedger(LedgerDatabase store, ObjectMapper mapper, @Value("${LEDGER_ADMIN_TOKEN}") String admin) {
         this.store = store;
         this.mapper = mapper;
+        administrator = hash(admin.getBytes(StandardCharsets.UTF_8));
     }
 
     private static byte[] hash(byte[] data) {
@@ -36,8 +40,51 @@ final class WalletLedger {
         catch (JsonProcessingException failure) { throw new IllegalStateException("Serialization failed", failure); }
     }
 
+    Map<String,String> register(String name) {
+        String normalized = name.strip();
+        if (normalized.isEmpty() || normalized.codePointCount(0, normalized.length()) > 100
+                || name.codePoints().anyMatch(Character::isISOControl)) {
+            throw new LedgerFailure(400, "invalid_name", "Supply a valid display name.");
+        }
+        byte[] bytes = new byte[32];
+        random.nextBytes(bytes);
+        String token = Base64.getUrlEncoder().withoutPadding().encodeToString(bytes);
+        String id = UUID.randomUUID().toString();
+        return store.write(db -> {
+            db.update("INSERT INTO users VALUES(?,?,?)", id, normalized, hash(token.getBytes(StandardCharsets.UTF_8)));
+            return Map.of("user_id", id, "token", token);
+        });
+    }
+
+    String caller(String credential, boolean requireAdmin) {
+        byte[] digest = hash(credential.getBytes(StandardCharsets.UTF_8));
+        if (MessageDigest.isEqual(administrator, digest)) {
+            if (!requireAdmin) throw forbidden();
+            return "administrator";
+        }
+        return store.read(db -> {
+            var users = db.queryForList("SELECT id FROM users WHERE token_digest=?", String.class, digest);
+            if (users.isEmpty()) throw new LedgerFailure(401, "unauthorized", "Valid credentials are required.");
+            if (requireAdmin) throw forbidden();
+            return users.get(0);
+        });
+    }
+
     private static LedgerFailure forbidden() {
         return new LedgerFailure(403, "forbidden", "This operation is not permitted.");
+    }
+
+    Map<String,Object> create(String owner, String currency) {
+        if (!Set.of("INR","USD","EUR").contains(currency)) {
+            throw new LedgerFailure(400, "invalid_currency", "Unsupported currency.");
+        }
+        return store.write(db -> {
+            Account wallet = new Account(UUID.randomUUID().toString(), owner, currency, 0);
+            int count = db.update("INSERT INTO accounts(id,owner_id,currency) VALUES(?,?,?) ON CONFLICT(owner_id,currency) DO NOTHING",
+                    wallet.id(), owner, currency);
+            if (count == 0) throw new LedgerFailure(409, "wallet_exists", "This wallet already exists.");
+            return wallet.view();
+        });
     }
 
     private static Account account(JdbcTemplate db, String id) {
@@ -45,6 +92,17 @@ final class WalletLedger {
                 (rs,n) -> new Account(rs.getString(1),rs.getString(2),rs.getString(3),rs.getLong(4)), id);
         if (accounts.isEmpty()) throw new LedgerFailure(404, "wallet_not_found", "Unknown wallet.");
         return accounts.get(0);
+    }
+
+    Object read(String owner, String id, boolean history) {
+        return store.read(db -> {
+            Account wallet = account(db,id);
+            if (!owner.equals(wallet.owner())) throw forbidden();
+            if (!history) return wallet.view();
+            var entries = db.queryForList("SELECT p.id AS transaction_id,p.sequence,e.side,e.amount_minor "
+                    + "FROM entries e JOIN postings p ON p.id=e.posting_id WHERE e.account_id=? ORDER BY p.sequence", id);
+            return Map.of("wallet",wallet.view(),"entries",entries);
+        });
     }
 
     Posting post(String caller, String key, String from, String to, long amount) {
