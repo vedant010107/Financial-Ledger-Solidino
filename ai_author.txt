@@ -81,6 +81,24 @@ macwandarell | #11 | Architecture decisions, diagrams and SQLite schema.
 1Vedansh | #12 | Knowledge skills, health endpoint and Windows verification workflow.
 Formal PR review decisions are recorded separately on GitHub.
 
+Day 3 local implementation and verification by Codex
+brain/projects/day-3-wallets-transfers.md
+src/main/java/org/solidino/ledger/LedgerDatabase.java
+src/main/java/org/solidino/ledger/LedgerErrors.java
+src/main/java/org/solidino/ledger/LedgerFailure.java
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/SqliteLedgerDatabase.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+tools/test_day3.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+pom.xml
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+
 Day 3 SQLite posting and retry work (#17) was drafted by Codex and personally verified by macwandarell, per the team's confirmation on 29 November 2026. Files: pom.xml, ScaffoldTest.java, LedgerDatabase.java, SqliteLedgerDatabase.java, LedgerFailure.java and the posting-related portions of WalletLedger.java.
 
 Day 3 wallet and HTTP work (#16) was drafted by Codex and personally checked by vedant010107 per the team's confirmation. Files: LedgerErrors.java, LedgerHttpFilter.java, WalletController.java and the wallet and identity portions of WalletLedger.java.
+
+Day 3 acceptance and recovery checks (#18) were drafted by Codex and personally verified by 1Vedansh per the team's confirmation. Scope: tools/test_day3.py, CI execution, README instructions and the Day 3 vault record.
