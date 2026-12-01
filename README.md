@@ -1,5 +1,7 @@
 # Financial-Ledger-Solidino
 
+For the live nine-route client walkthrough, see the [demonstration guide](docs/demo.md).
+
 ## Day 4 verification
 
 After building the jar, run `python tools/simulate_transfer.py`, `python tools/test_day4.py` and `python tools/benchmark_day4.py`. Each command creates its own synthetic ledger and temporary credential. The benchmark seeds 10,000 balanced INR postings, verifies the starting snapshot, performs 20 warm-ups and times 100 transfers across ten clients.
