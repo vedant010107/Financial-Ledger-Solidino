@@ -22,3 +22,4 @@ Open the brain directory as an Obsidian vault. Research notes enter through brai
 Stage 2 design and skill evaluation results are in [[day-2-design-review]].
 Day 3 wallet and transfer checks are recorded in [[day-3-wallets-transfers]].
 Day 4 audit, recovery and workload evidence is in [[day-4-verification]].
+Day 5 rehearsal results are in [[day-5-review]].

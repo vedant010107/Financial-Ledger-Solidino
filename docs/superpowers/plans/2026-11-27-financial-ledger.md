@@ -51,8 +51,7 @@ Day 4 has two owners. 1Vedansh is the requested reviewer for macwandarell's reco
 
 **Dependency.** Approved Stage 3 build with passing acceptance tests, hosted CI evidence and a reproducible synthetic demo dataset.
 
-- **A:** Lead the client demonstration for registration, wallets, funding, transfer, retry and concurrent spending. Use the Appendix C journey to show the final user balances of 2,000 and 8,000 paise against the clearing balance of −10,000. Demonstrate a reversal afterward and explain its linked entries.
-- **B:** Run simulate-transfer and reconciliation live, explain the digest chain and recovery boundary, and trace one requirement from sourced note through ADR, issue, PR, code, test and result. Complete the trace matrix for all requirements.
-- **C:** Run local-check and brain-query live. Verify setup on a clean checkout, finalize the user/API guide and changelog, capture demo and skill evidence, and coordinate final release tagging after review.
+- **1Vedansh** owns the live client demonstration, transfer simulation and user/API guide (#27). Demonstrate the Appendix C balances, show the original and inverse entries after reversal and run reconciliation. Request review from **vedant010107**.
+- **macwandarell** owns clean-checkout verification, the requirement trace, local-check and brain-query evidence, the retrospective, changelog and release coordination (#28). Explain the digest chain and recovery boundary. Request review from **1Vedansh**.
 
 **Deliverables and checks.** Demonstrate all five FRs through a client and verify the live skill outputs. Each member explains their contribution. Complete the Stage 4 retrospective, final skill evaluations and daily submission checks. Tag and push the exact reviewed commit after its hosted checks pass. Record the tag, SHA, PRs, CI runs and demo evidence in the final report.

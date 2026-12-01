@@ -124,3 +124,4 @@ Day 4 reconciliation (#24): Codex drafted LedgerAudit.java, the reconciliation p
 Day 4 reversals, simulation and workloads (#23): the team confirmed 1Vedansh personally checked this work. The drafting and local test execution are recorded above.
 
 Day 5 demo (#27), 1 December 2026: Codex drafted README.md, docs/demo.md and tools/simulate_transfer.py, ran the demo rehearsal and updated this disclosure. The team confirmed that 1Vedansh, macwandarell and vedant010107 each personally verified the Day 5 work. 1Vedansh owns the demo contribution.
+Day 5 release preparation (#28): Codex drafted CHANGELOG.md, docs/traceability.md, docs/superpowers/plans/2026-11-27-financial-ledger.md, brain/projects/day-5-review.md and brain/index.md. The team confirmed personal verification as recorded above.
