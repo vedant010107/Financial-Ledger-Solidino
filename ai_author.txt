@@ -122,3 +122,5 @@ Assigned teammates: 1Vedansh (#23) and macwandarell (#24). The team reports that
 Day 4 reconciliation (#24): Codex drafted LedgerAudit.java, the reconciliation portions of WalletController.java and LedgerHttpFilter.java, tools/ledger_client.py, tools/test_reconciliation.py and the corresponding CI step. The team confirmed macwandarell personally checked this work on 29 November 2026.
 
 Day 4 reversals, simulation and workloads (#23): the team confirmed 1Vedansh personally checked this work. The drafting and local test execution are recorded above.
+
+Day 5 demo (#27), 1 December 2026: Codex drafted README.md, docs/demo.md and tools/simulate_transfer.py, ran the demo rehearsal and updated this disclosure. The team confirmed that 1Vedansh, macwandarell and vedant010107 each personally verified the Day 5 work. 1Vedansh owns the demo contribution.
