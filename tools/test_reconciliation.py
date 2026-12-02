@@ -5,8 +5,7 @@ import secrets
 import sqlite3
 import tempfile
 
-from ledger_client import Client
-from test_day3 import service
+from ledger_client import Client, service
 
 
 def verify(directory, restored):
