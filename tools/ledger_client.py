@@ -1,6 +1,45 @@
-"""HTTP client for disposable ledger acceptance tests."""
+"""HTTP client and packaged-service launcher for disposable ledger acceptance tests."""
+from contextlib import contextmanager
+from pathlib import Path
 import http.client
 import json
+import os
+import re
+import subprocess
+import time
+
+ROOT = Path(__file__).resolve().parents[1]
+
+
+def java():
+    return Path(os.environ["JAVA_HOME"]) / "bin" / ("java.exe" if os.name == "nt" else "java")
+
+
+def jar():
+    found, = (ROOT / "target").glob("*.jar")
+    return found
+
+
+@contextmanager
+def service(directory, token, *args):
+    """Start the packaged jar on an ephemeral loopback port with its data in directory."""
+    with (directory / "startup.log").open("wb") as output:
+        process = subprocess.Popen([java(), "-jar", jar(), "--server.port=0", *args],
+                                   cwd=directory, stdout=output, stderr=subprocess.STDOUT,
+                                   env=dict(os.environ, LEDGER_ADMIN_TOKEN=token))
+    try:
+        for _ in range(300):
+            match = re.search(r"Tomcat started on port (\d+)", (directory / "startup.log").read_text(errors="replace"))
+            if match:
+                yield int(match[1])
+                return
+            if process.poll() is not None:
+                raise RuntimeError("Server startup failed")
+            time.sleep(0.2)
+        raise TimeoutError("Server did not start")
+    finally:
+        process.terminate()
+        process.wait(timeout=15)
 
 
 class Client:
