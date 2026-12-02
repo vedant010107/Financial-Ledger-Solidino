@@ -1,14 +1,14 @@
-# Stage 2 design session and evaluation
+# Phase 2 — Design: session and evaluation
 
-Day 2 started on main revision 7e14388. Work items are #10 (API), #11 (storage) and #12 (skills and health). The session translated the reviewed SRS into a contract and design and exercised the health slice. [[knowledge-provenance]] links these artifacts to the existing research.
+Phase 2 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 2) started on main revision 7e14388, the closed Phase 1 baseline. Work items are #10 (API), #11 (storage) and #12 (skills and health). The session translated the reviewed SRS into a contract and design and exercised the health slice. [[knowledge-provenance]] links these artifacts to the existing research.
 
 On Windows with Java 21, python tools/local_check.py packaged the Spring Boot jar, ran two passing Java tests, started the service on an ephemeral loopback port and verified HTTP 200, JSON status, no-store and nosniff. An invalid JDK path produced a nonzero result. The health unit test initially failed to compile before the controller existed. The five existing Python ingestion tests passed. The vault and skill checks validated eleven notes and four skills.
 
 For SK-2, a disposable vault copy contained a duplicate of the exact-money note and a misspelled link. Validation detected the link. The evaluation moved the canonical page to resources, retained the duplicate and its provenance in archive, fixed the reference and logged the operations. The resulting vault passed and an unrelated note remained byte-identical.
 
-For SK-3, the retry question led to [[retry-identity]] and FR-2: a committed request with matching normalized fields replays the saved status/body after restart. Searching the vault for measured production throughput yielded no evidence; the SRS specifies a future reference workload. For SK-4 the successful live check and invalid-toolchain case are recorded above. Day 2 verification uses Windows only by team direction. The reviewed SRS retains its Windows and Linux portability requirement for the project. Hosted CI and human review remain pending until submission.
+For SK-3, the retry question led to [[retry-identity]] and FR-2: a committed request with matching normalized fields replays the saved status/body after restart. Searching the vault for measured production throughput yielded no evidence; the SRS specifies a future reference workload. For SK-4 the successful live check and invalid-toolchain case are recorded above. Phase 2 verification used Windows only by team direction. The reviewed SRS retains its Windows and Linux portability requirement for the project. Hosted CI and human review remain pending until submission.
 
-The architecture walkthrough established where the write lock is acquired, which writes roll back together and how a committed response survives restart. The health slice provides an early test of the HTTP boundary. Product posting and reconciliation tests remain later-stage work.
+The architecture walkthrough established where the write lock is acquired, which writes roll back together and how a committed response survives restart. The health slice provides an early test of the HTTP boundary. Product posting and reconciliation tests belong to Phases 3 and 4. The ADRs are now also filed individually under docs/adr.
 
 ## Windows verification and API contract recheck
 

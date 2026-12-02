@@ -13,3 +13,5 @@ links: ["index"]
 # Preserve note and decision provenance
 
 Capture a source, a ledger-specific finding and its requirement. Use the note ID to look up the writer and subsequent contributions in the repository-root ai_author.txt. Link the skill or design decision back to the note so a reviewer can follow the reasoning. [[index]]
+
+Research owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.

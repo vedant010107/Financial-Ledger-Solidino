@@ -18,8 +18,17 @@ Open the brain directory as an Obsidian vault. Research notes enter through brai
 | [Persistence · #2](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/2) | [[posting-transaction]], [[writer-contention]], [[snapshot-recovery]] |
 | [Verification · #3](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/3) | [[verification-fixtures]], [[digest-continuity]], [[hosted-evidence]] |
 
-[[knowledge-provenance]] describes the authorship convention. [[day-1-ai-session]] records the drafting and checks.
-Stage 2 design and skill evaluation results are in [[day-2-design-review]].
-Day 3 wallet and transfer checks are recorded in [[day-3-wallets-transfers]].
-Day 4 audit, recovery and workload evidence is in [[day-4-verification]].
-Day 5 rehearsal results are in [[day-5-review]].
+[[knowledge-provenance]] describes the authorship convention.
+
+## Waterfall phase records
+
+The project follows the [waterfall plan](../docs/plan/waterfall-plan.md). Each phase has one record in projects.
+
+| Phase | Course stage | Record |
+| --- | --- | --- |
+| 1 Requirements | Stage 1 | [[phase-1-requirements]] — drafting, checks and Stage 1 retrospective |
+| 2 Design | Stage 2 | [[phase-2-design]] — design walkthrough and skill evaluation |
+| 3 Implementation | Stage 3 build | [[phase-3-implementation]] — wallet and transfer checks |
+| 4 Verification | Stage 3 submission | [[phase-4-verification]] — audit, recovery and workload evidence |
+| 5 Release and review | Stage 4 | [[phase-5-release]] — rehearsal results |
+| 6 Maintenance | Post-release | [[phase-6-maintenance]] — interface gap closure and defect fixes |
