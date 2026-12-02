@@ -6,7 +6,7 @@ jobs:
   verify:
     strategy:
       matrix:
-        os: [ubuntu-latest, windows-latest]
+        os: [windows-latest, ubuntu-latest]
     runs-on: ${{ matrix.os }}
     steps:
       - uses: actions/checkout@v4
@@ -18,9 +18,18 @@ jobs:
       - uses: actions/setup-python@v5
         with:
           python-version: '3.12'
-      - name: Compile with lint, test and package
-        shell: bash
-        run: bash mvnw -B verify
+      - name: Build, test and verify the live health endpoint
+        run: python tools/local_check.py
+      - name: Verify wallet and transfer behavior over loopback
+        run: python tools/test_day3.py
+      - name: Simulate a transfer and reconcile
+        run: python tools/simulate_transfer.py
+      - name: Verify reversals, audit integrity, concurrency and recovery
+        run: python tools/test_day4.py
+      - name: Measure transfer latency on a reconciled 10000-posting ledger
+        run: python tools/benchmark_day4.py
+      - name: Verify reconciliation and recovery
+        run: python tools/test_reconciliation.py
       - run: python -m unittest discover -s tests -v
       - run: python tools/brain.py
       - run: python tools/check_skills.py

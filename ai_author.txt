@@ -53,3 +53,75 @@ verified | snapshot-recovery | vedant010107 | Personally checked the assigned no
 verified | verification-fixtures | vedant010107 | Personally checked the assigned note, per the team's collective confirmation.
 verified | writer-contention | 1Vedansh | Personally checked the assigned note, per the team's collective confirmation.
 verified | knowledge-provenance | vedant010107 | Personally checked the assigned note, per the team's collective confirmation.
+
+Day 2 implementation and design drafts by Codex
+.agents/skills/brain-query/SKILL.md
+.agents/skills/brain-refine/SKILL.md
+.agents/skills/local-check/SKILL.md
+brain/projects/day-2-design-review.md
+docs/design/design.md
+docs/design/openapi.json
+docs/design/schema.sql
+src/main/java/org/solidino/ledger/HealthController.java
+src/main/java/org/solidino/ledger/LocalServerConfiguration.java
+src/main/resources/application.properties
+src/test/java/org/solidino/ledger/HealthTest.java
+tools/local_check.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+pom.xml
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+The Stage 2 verification results recorded so far were obtained by Codex. Human input and PR reviews will be recorded as received.
+
+Day 2 human verification, 28 November 2026
+The team confirmed collectively that each teammate personally checked their assigned work.
+vedant010107 | #10 | Nine-route OpenAPI contract and examples.
+macwandarell | #11 | Architecture decisions, diagrams and SQLite schema.
+1Vedansh | #12 | Knowledge skills, health endpoint and Windows verification workflow.
+Formal PR review decisions are recorded separately on GitHub.
+
+Day 3 local implementation and verification by Codex
+brain/projects/day-3-wallets-transfers.md
+src/main/java/org/solidino/ledger/LedgerDatabase.java
+src/main/java/org/solidino/ledger/LedgerErrors.java
+src/main/java/org/solidino/ledger/LedgerFailure.java
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/SqliteLedgerDatabase.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+tools/test_day3.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+pom.xml
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+
+Day 3 SQLite posting and retry work (#17) was drafted by Codex and personally verified by macwandarell, per the team's confirmation on 29 November 2026. Files: pom.xml, ScaffoldTest.java, LedgerDatabase.java, SqliteLedgerDatabase.java, LedgerFailure.java and the posting-related portions of WalletLedger.java.
+
+Day 3 wallet and HTTP work (#16) was drafted by Codex and personally checked by vedant010107 per the team's confirmation. Files: LedgerErrors.java, LedgerHttpFilter.java, WalletController.java and the wallet and identity portions of WalletLedger.java.
+
+Day 3 acceptance and recovery checks (#18) were drafted by Codex and personally verified by 1Vedansh per the team's confirmation. Scope: tools/test_day3.py, CI execution, README instructions and the Day 3 vault record.
+
+Day 4 local implementation and verification by Codex (29 November 2026)
+.agents/skills/simulate-transfer/SKILL.md
+brain/projects/day-4-verification.md
+src/main/java/org/solidino/ledger/LedgerAudit.java
+tools/benchmark_day4.py
+tools/simulate_transfer.py
+tools/test_day4.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+docs/superpowers/plans/2026-11-27-financial-ledger.md
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+Assigned teammates: 1Vedansh (#23) and macwandarell (#24). The team reports that physical review IDs are kept in its book. The team confirmed both assigned teammates personally checked their Day 4 work.
+
+Day 4 reconciliation (#24): Codex drafted LedgerAudit.java, the reconciliation portions of WalletController.java and LedgerHttpFilter.java, tools/ledger_client.py, tools/test_reconciliation.py and the corresponding CI step. The team confirmed macwandarell personally checked this work on 29 November 2026.
+
+Day 4 reversals, simulation and workloads (#23): the team confirmed 1Vedansh personally checked this work. The drafting and local test execution are recorded above.
+
+Day 5 demo (#27), 1 December 2026: Codex drafted README.md, docs/demo.md and tools/simulate_transfer.py, ran the demo rehearsal and updated this disclosure. The team confirmed that 1Vedansh, macwandarell and vedant010107 each personally verified the Day 5 work. 1Vedansh owns the demo contribution.
+Day 5 release preparation (#28): Codex drafted CHANGELOG.md, docs/traceability.md, docs/superpowers/plans/2026-11-27-financial-ledger.md, brain/projects/day-5-review.md and brain/index.md. The team confirmed personal verification as recorded above.
