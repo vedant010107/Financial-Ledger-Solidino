@@ -21,13 +21,15 @@ jobs:
       - name: Build, test and verify the live health endpoint
         run: python tools/local_check.py
       - name: Verify wallet and transfer behavior over loopback
-        run: python tools/test_day3.py
+        run: python tools/test_transfers.py
+      - name: Verify startup, file permissions, raw HTTP framing and idle timeout
+        run: python tools/test_interface.py
       - name: Simulate a transfer and reconcile
         run: python tools/simulate_transfer.py
       - name: Verify reversals, audit integrity, concurrency and recovery
         run: python tools/test_audit_recovery.py
       - name: Measure transfer latency on a reconciled 10000-posting ledger
-        run: python tools/benchmark_day4.py
+        run: python tools/benchmark_transfers.py
       - name: Verify reconciliation and recovery
         run: python tools/test_reconciliation.py
       - run: python -m unittest discover -s tests -v
