@@ -1,0 +1,177 @@
+Day 1 authorship and verification
+
+Research and drafting by the AI drafting assistant. The ten inbox pages were ingested using brain-ingest. The additional resources page distills the course rules. Each ID maps to its Markdown filename.
+note | bearer-ownership | AI drafting assistant
+note | digest-continuity | AI drafting assistant
+note | hosted-evidence | AI drafting assistant
+note | http-outcomes | AI drafting assistant
+note | integer-money | AI drafting assistant
+note | posting-transaction | AI drafting assistant
+note | retry-identity | AI drafting assistant
+note | snapshot-recovery | AI drafting assistant
+note | verification-fixtures | AI drafting assistant
+note | writer-contention | AI drafting assistant
+note | knowledge-provenance | AI drafting assistant
+
+Files drafted, implemented or maintained by the AI drafting assistant
+.agents/skills/brain-ingest/SKILL.md
+.github/workflows/checks.yml
+.gitignore
+.mvn/wrapper/maven-wrapper.properties
+AGENTS.md
+CHANGELOG.md
+brain/archive/.gitkeep
+brain/areas/.gitkeep
+brain/inbox/.gitkeep
+brain/index.md
+brain/log.md
+brain/projects/day-1-ai-session.md
+docs/day-1/issue-drafts.md
+docs/superpowers/plans/2026-11-27-financial-ledger.md
+pom.xml
+src/main/java/org/solidino/ledger/LedgerApplication.java
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+tests/test_brain.py
+tools/brain.py
+tools/check_skills.py
+README.md
+ai_author.txt
+
+Upstream material: the team supplied the three PDFs in docs/requirements/. Apache supplied the four mvnw scripts. The repository already contained LICENSE and the README title.
+
+The AI drafting assistant checked the notes against the reviewed SRS. It clarified snapshot-recovery to require closing database connections after checkpointing.
+
+Human verification: On 28 November 2026 the team collectively confirmed personally checking and verifying every file assigned to them. The mappings below follow the existing random note assignments. No individual correction was reported. Formal GitHub PR reviews are separate.
+verified | bearer-ownership | macwandarell | Darell Macwan personally checked the note, per the team’s confirmation. Research owner: Vedant Savani (vedant010107).
+verified | digest-continuity | macwandarell | Darell Macwan personally checked the note, per the team’s confirmation. Research owner: Vedansh Patel (1Vedansh).
+verified | hosted-evidence | macwandarell | Darell Macwan personally checked the note, per the team’s confirmation. Research owner: Vedansh Patel (1Vedansh).
+verified | http-outcomes | 1Vedansh | Vedansh Patel personally checked the note, per the team’s confirmation. Research owner: Vedant Savani (vedant010107).
+verified | integer-money | 1Vedansh | Vedansh Patel personally checked the note, per the team’s confirmation. Research owner: Vedant Savani (vedant010107).
+verified | posting-transaction | vedant010107 | Vedant Savani personally checked the note, per the team’s confirmation. Research owner: Darell Macwan (macwandarell).
+verified | retry-identity | macwandarell | Darell Macwan personally checked the note, per the team’s confirmation. Research owner: Vedant Savani (vedant010107).
+verified | snapshot-recovery | vedant010107 | Vedant Savani personally checked the note, per the team’s confirmation. Research owner: Darell Macwan (macwandarell).
+verified | verification-fixtures | vedant010107 | Vedant Savani personally checked the note, per the team’s confirmation. Research owner: Vedansh Patel (1Vedansh).
+verified | writer-contention | 1Vedansh | Vedansh Patel personally checked the note, per the team’s confirmation. Research owner: Darell Macwan (macwandarell).
+verified | knowledge-provenance | vedant010107 | Vedant Savani personally checked the note, per the team’s confirmation. Research owner: Darell Macwan (macwandarell).
+
+Day 2 implementation and design drafts by the AI drafting assistant
+.agents/skills/brain-query/SKILL.md
+.agents/skills/brain-refine/SKILL.md
+.agents/skills/local-check/SKILL.md
+brain/projects/day-2-design-review.md
+docs/design/design.md
+docs/design/openapi.json
+docs/design/schema.sql
+src/main/java/org/solidino/ledger/HealthController.java
+src/main/java/org/solidino/ledger/LocalServerConfiguration.java
+src/main/resources/application.properties
+src/test/java/org/solidino/ledger/HealthTest.java
+tools/local_check.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+pom.xml
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+The Stage 2 verification results recorded so far were obtained by the AI drafting assistant. Human input and PR reviews will be recorded as received.
+
+Day 2 human verification, 28 November 2026
+The team confirmed collectively that each teammate personally checked their assigned work.
+vedant010107 | #10 | Nine-route OpenAPI contract and examples.
+macwandarell | #11 | Architecture decisions, diagrams and SQLite schema.
+1Vedansh | #12 | Knowledge skills, health endpoint and Windows verification workflow.
+Formal PR review decisions are recorded separately on GitHub.
+
+Day 3 local implementation and verification by the AI drafting assistant
+brain/projects/day-3-wallets-transfers.md
+src/main/java/org/solidino/ledger/LedgerDatabase.java
+src/main/java/org/solidino/ledger/LedgerErrors.java
+src/main/java/org/solidino/ledger/LedgerFailure.java
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/SqliteLedgerDatabase.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+tools/test_day3.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+pom.xml
+src/test/java/org/solidino/ledger/ScaffoldTest.java
+
+Day 3 SQLite posting and retry work (#17) was drafted by the AI drafting assistant and personally verified by macwandarell, per the team's confirmation on 29 November 2026. Files: pom.xml, ScaffoldTest.java, LedgerDatabase.java, SqliteLedgerDatabase.java, LedgerFailure.java and the posting-related portions of WalletLedger.java.
+
+Day 3 wallet and HTTP work (#16) was drafted by the AI drafting assistant and personally checked by vedant010107 per the team's confirmation. Files: LedgerErrors.java, LedgerHttpFilter.java, WalletController.java and the wallet and identity portions of WalletLedger.java.
+
+Day 3 acceptance and recovery checks (#18) were drafted by the AI drafting assistant and personally verified by 1Vedansh per the team's confirmation. Scope: tools/test_day3.py, CI execution, README instructions and the Day 3 vault record.
+
+Day 4 local implementation and verification by the AI drafting assistant (29 November 2026)
+.agents/skills/simulate-transfer/SKILL.md
+brain/projects/day-4-verification.md
+src/main/java/org/solidino/ledger/LedgerAudit.java
+tools/benchmark_day4.py
+tools/simulate_transfer.py
+tools/test_day4.py
+.github/workflows/checks.yml
+README.md
+brain/index.md
+docs/superpowers/plans/2026-11-27-financial-ledger.md
+src/main/java/org/solidino/ledger/LedgerHttpFilter.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/java/org/solidino/ledger/WalletLedger.java
+Assigned teammates: 1Vedansh (#23) and macwandarell (#24). The team reports that physical review IDs are kept in its book. The team confirmed both assigned teammates personally checked their Day 4 work.
+
+Day 4 reconciliation (#24): the AI drafting assistant drafted LedgerAudit.java, the reconciliation portions of WalletController.java and LedgerHttpFilter.java, tools/ledger_client.py, tools/test_reconciliation.py and the corresponding CI step. The team confirmed macwandarell personally checked this work on 29 November 2026.
+
+Day 4 reversals, simulation and workloads (#23): the team confirmed 1Vedansh personally checked this work. The drafting and local test execution are recorded above.
+
+Day 5 demo (#27), 1 December 2026: the AI drafting assistant drafted README.md, docs/demo.md and tools/simulate_transfer.py, ran the demo rehearsal and updated this disclosure. The team confirmed that 1Vedansh, macwandarell and vedant010107 each personally verified the Day 5 work. 1Vedansh owns the demo contribution.
+Day 5 release preparation (#28): the AI drafting assistant drafted CHANGELOG.md, docs/traceability.md, docs/superpowers/plans/2026-11-27-financial-ledger.md, brain/projects/day-5-review.md and brain/index.md. The team confirmed personal verification as recorded above.
+
+Phase 6 maintenance and waterfall restructuring, 2 December 2026 (drafted by the maintenance AI assistant at macwandarell's request; not yet verified by the team)
+The paths listed above are the names in use at the time. The day-based files were renamed to waterfall phases:
+renamed | brain/projects/day-1-ai-session.md | brain/projects/phase-1-requirements.md
+renamed | brain/projects/day-2-design-review.md | brain/projects/phase-2-design.md
+renamed | brain/projects/day-3-wallets-transfers.md | brain/projects/phase-3-implementation.md
+renamed | brain/projects/day-4-verification.md | brain/projects/phase-4-verification.md
+renamed | brain/projects/day-5-review.md | brain/projects/phase-5-release.md
+renamed | docs/superpowers/plans/2026-11-27-financial-ledger.md | docs/plan/waterfall-plan.md
+renamed | docs/day-1/issue-drafts.md | docs/requirements/issue-breakdown.md
+renamed | tools/test_day3.py | tools/test_transfers.py
+renamed | tools/test_day4.py | tools/test_audit_recovery.py
+renamed | tools/benchmark_day4.py | tools/benchmark_transfers.py
+Files drafted or changed by the maintenance AI assistant:
+src/main/java/org/solidino/ledger/LedgerErrorValve.java
+src/main/java/org/solidino/ledger/LocalServerConfiguration.java
+src/main/java/org/solidino/ledger/SqliteLedgerDatabase.java
+src/main/java/org/solidino/ledger/WalletController.java
+src/main/resources/application.properties
+src/test/java/org/solidino/ledger/LedgerCoreTest.java
+tools/test_interface.py
+tools/ledger_client.py and the import changes in the other tools
+docs/plan/waterfall-plan.md
+docs/adr/0001-http-boundary-and-identity.md through 0004-container-errors-and-stalled-bodies.md
+docs/design/design.md
+docs/testing/test-plan.md
+docs/release/final-report.md
+docs/traceability.md
+docs/demo.md
+README.md
+AGENTS.md
+CHANGELOG.md
+pom.xml
+.github/workflows/checks.yml
+brain/index.md
+brain/log.md
+brain/projects/phase-1-requirements.md through phase-6-maintenance.md
+Local test execution on macOS (Apple M3, Temurin/Homebrew OpenJDK 21) was performed by the maintenance AI assistant; results are in brain/projects/phase-6-maintenance.md. Team verification, PR review and hosted CI are pending.
+
+Visual second brain and demonstration script, 2 December 2026 (drafted by the maintenance AI assistant at macwandarell's request; not yet verified by the team)
+tools/brain_map.py
+tools/brain_map_template.html
+tools/demo_ledger.py
+tests/test_brain_map.py
+brain/second-brain.html (generated)
+brain/second-brain.canvas (generated)
+brain/.obsidian/appearance.json
+brain/.obsidian/graph.json
+brain/.obsidian/snippets/second-brain-space.css
+Also updated: README.md, docs/demo.md, docs/testing/test-plan.md, CHANGELOG.md, .github/workflows/checks.yml, brain/index.md, brain/log.md, brain/projects/phase-6-maintenance.md.
