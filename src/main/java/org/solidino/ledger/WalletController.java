@@ -28,7 +28,14 @@ final class WalletController {
             throw new LedgerFailure(400,"invalid_fields","A JSON object is required.");
         if (type == null || !type.matches("(?i)application/json(?:\\s*;\\s*charset\\s*=\\s*(?:utf-8|\"utf-8\"))?\\s*"))
             throw new LedgerFailure(415,"unsupported_media_type","Expected UTF-8 application/json.");
-        byte[] raw=req.getInputStream().readNBytes(16385);
+        byte[] raw;
+        try {
+            raw=req.getInputStream().readNBytes(16385);
+        } catch (IOException stalled) {
+            // IR-11: the client stopped sending its declared body. Close instead of draining for another timeout.
+            req.setAttribute(LedgerErrorValve.CLOSE_WITHOUT_DRAINING, Boolean.TRUE);
+            throw new LedgerFailure(408,"request_timeout","The request body was not received in time.");
+        }
         if (raw.length>16384) throw new LedgerFailure(413,"body_too_large","Request exceeds 16384 bytes.");
         JsonNode node;
         try {
