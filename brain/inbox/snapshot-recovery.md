@@ -19,3 +19,5 @@ The SQLite backup API provides a consistent database snapshot. Use a supported s
 
 - https://www.sqlite.org/backup.html
 - Reviewed Financial Ledger SRS, NFR-4
+
+Research owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.
