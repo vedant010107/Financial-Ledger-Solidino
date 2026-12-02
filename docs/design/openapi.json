@@ -768,6 +768,157 @@
         },
         "description": "Administrator only. Debit the currency clearing account and credit the target wallet. Retry identity is scoped to caller, operation and key. An identical normalized request returns the original status and body, including after restart. A rollback leaves the key reusable."
       }
+    },
+    "/transfers/{transaction_id}/reversal": {
+      "post": {
+        "operationId": "reverse",
+        "summary": "reverse (administrator)",
+        "security": [
+          {
+            "bearer": []
+          }
+        ],
+        "parameters": [
+          {
+            "in": "path",
+            "name": "transaction_id",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "format": "uuid"
+            },
+            "description": "UUID of the original posting.",
+            "example": "00000000-0000-4000-8000-000000000005"
+          },
+          {
+            "in": "header",
+            "name": "Idempotency-Key",
+            "required": true,
+            "schema": {
+              "type": "string",
+              "pattern": "^[!-~]{1,128}$"
+            },
+            "description": "Exactly one header, 1–128 visible ASCII characters.",
+            "example": "reverse-demo-001"
+          }
+        ],
+        "responses": {
+          "201": {
+            "description": "Successful reverse",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/X-Content-Type-Options"
+              },
+              "Idempotent-Replayed": {
+                "required": true,
+                "description": "false on first commit; true on replay of the same status and body.",
+                "schema": {
+                  "type": "string",
+                  "enum": [
+                    "false",
+                    "true"
+                  ]
+                },
+                "examples": {
+                  "firstCommit": {
+                    "value": "false"
+                  },
+                  "replay": {
+                    "value": "true"
+                  }
+                }
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Posting"
+                },
+                "examples": {
+                  "firstCommit": {
+                    "summary": "First commit; Idempotent-Replayed: false",
+                    "value": {
+                      "transaction_id": "00000000-0000-4000-8000-000000000006"
+                    }
+                  },
+                  "replay": {
+                    "summary": "Original result; Idempotent-Replayed: true",
+                    "value": {
+                      "transaction_id": "00000000-0000-4000-8000-000000000006"
+                    }
+                  }
+                }
+              }
+            }
+          },
+          "400": {
+            "$ref": "#/components/responses/ReverseError400"
+          },
+          "401": {
+            "$ref": "#/components/responses/unauthorized"
+          },
+          "403": {
+            "$ref": "#/components/responses/forbidden"
+          },
+          "404": {
+            "$ref": "#/components/responses/ReverseError404"
+          },
+          "405": {
+            "$ref": "#/components/responses/method_not_allowedPost"
+          },
+          "409": {
+            "$ref": "#/components/responses/ReverseError409"
+          },
+          "411": {
+            "$ref": "#/components/responses/length_required"
+          },
+          "413": {
+            "$ref": "#/components/responses/body_too_large"
+          },
+          "415": {
+            "$ref": "#/components/responses/unsupported_media_type"
+          },
+          "500": {
+            "$ref": "#/components/responses/internal_error"
+          },
+          "503": {
+            "$ref": "#/components/responses/busy"
+          },
+          "default": {
+            "description": "Fallback for an unlisted response status.",
+            "headers": {
+              "Cache-Control": {
+                "$ref": "#/components/headers/Cache-Control"
+              },
+              "X-Content-Type-Options": {
+                "$ref": "#/components/headers/X-Content-Type-Options"
+              }
+            },
+            "content": {
+              "application/json": {
+                "schema": {
+                  "$ref": "#/components/schemas/Error"
+                }
+              }
+            }
+          }
+        },
+        "requestBody": {
+          "required": false,
+          "content": {
+            "application/json": {
+              "schema": {
+                "$ref": "#/components/schemas/Empty"
+              },
+              "example": {}
+            }
+          }
+        },
+        "description": "Administrator only. Append a single balanced inverse linked to the original funding or transfer. The request may have no body or an empty JSON object. Retry identity is scoped to caller, operation and key. An identical normalized request returns the original status and body, including after restart. A rollback leaves the key reusable."
+      }
     }
   },
   "components": {
@@ -968,6 +1119,11 @@
             "maximum": 9223372036854775807
           }
         }
+      },
+      "Empty": {
+        "type": "object",
+        "additionalProperties": false,
+        "properties": {}
       },
       "Posting": {
         "type": "object",
@@ -1909,6 +2065,183 @@
               "$ref": "#/components/schemas/Error"
             },
             "examples": {
+              "idempotency_key_reused": {
+                "summary": "The retry key was used with different parameters.",
+                "value": {
+                  "error": {
+                    "code": "idempotency_key_reused",
+                    "message": "The retry key was used with different parameters."
+                  }
+                }
+              },
+              "balance_limit_exceeded": {
+                "summary": "The resulting balance exceeds the storage limit.",
+                "value": {
+                  "error": {
+                    "code": "balance_limit_exceeded",
+                    "message": "The resulting balance exceeds the storage limit."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReverseError400": {
+        "description": "Malformed request framing. Query parameters are not accepted. Body must be one valid UTF-8 JSON object with unique keys. A required field is missing or an unknown field was supplied. Expected a UUID. Supply exactly one valid Idempotency-Key header.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/X-Content-Type-Options"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "invalid_framing": {
+                "summary": "Malformed request framing.",
+                "value": {
+                  "error": {
+                    "code": "invalid_framing",
+                    "message": "Malformed request framing."
+                  }
+                }
+              },
+              "query_not_allowed": {
+                "summary": "Query parameters are not accepted.",
+                "value": {
+                  "error": {
+                    "code": "query_not_allowed",
+                    "message": "Query parameters are not accepted."
+                  }
+                }
+              },
+              "invalid_json": {
+                "summary": "Body must be one valid UTF-8 JSON object with unique keys.",
+                "value": {
+                  "error": {
+                    "code": "invalid_json",
+                    "message": "Body must be one valid UTF-8 JSON object with unique keys."
+                  }
+                }
+              },
+              "invalid_fields": {
+                "summary": "A required field is missing or an unknown field was supplied.",
+                "value": {
+                  "error": {
+                    "code": "invalid_fields",
+                    "message": "A required field is missing or an unknown field was supplied."
+                  }
+                }
+              },
+              "invalid_id": {
+                "summary": "Expected a UUID.",
+                "value": {
+                  "error": {
+                    "code": "invalid_id",
+                    "message": "Expected a UUID."
+                  }
+                }
+              },
+              "invalid_idempotency_key": {
+                "summary": "Supply exactly one valid Idempotency-Key header.",
+                "value": {
+                  "error": {
+                    "code": "invalid_idempotency_key",
+                    "message": "Supply exactly one valid Idempotency-Key header."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReverseError404": {
+        "description": "Unknown route. Transaction not found.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/X-Content-Type-Options"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "route_not_found": {
+                "summary": "Unknown route.",
+                "value": {
+                  "error": {
+                    "code": "route_not_found",
+                    "message": "Unknown route."
+                  }
+                }
+              },
+              "transaction_not_found": {
+                "summary": "Transaction not found.",
+                "value": {
+                  "error": {
+                    "code": "transaction_not_found",
+                    "message": "Transaction not found."
+                  }
+                }
+              }
+            }
+          }
+        }
+      },
+      "ReverseError409": {
+        "description": "This posting already has a reversal. A reversal cannot itself be reversed. The wallet has insufficient funds. The retry key was used with different parameters. The resulting balance exceeds the storage limit.",
+        "headers": {
+          "Cache-Control": {
+            "$ref": "#/components/headers/Cache-Control"
+          },
+          "X-Content-Type-Options": {
+            "$ref": "#/components/headers/X-Content-Type-Options"
+          }
+        },
+        "content": {
+          "application/json": {
+            "schema": {
+              "$ref": "#/components/schemas/Error"
+            },
+            "examples": {
+              "already_reversed": {
+                "summary": "This posting already has a reversal.",
+                "value": {
+                  "error": {
+                    "code": "already_reversed",
+                    "message": "This posting already has a reversal."
+                  }
+                }
+              },
+              "reversal_of_reversal": {
+                "summary": "A reversal cannot itself be reversed.",
+                "value": {
+                  "error": {
+                    "code": "reversal_of_reversal",
+                    "message": "A reversal cannot itself be reversed."
+                  }
+                }
+              },
+              "insufficient_funds": {
+                "summary": "The wallet has insufficient funds.",
+                "value": {
+                  "error": {
+                    "code": "insufficient_funds",
+                    "message": "The wallet has insufficient funds."
+                  }
+                }
+              },
               "idempotency_key_reused": {
                 "summary": "The retry key was used with different parameters.",
                 "value": {
