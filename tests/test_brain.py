@@ -32,12 +32,13 @@ class IngestionTests(unittest.TestCase):
         self.assertFalse((self.root.parent / "outside.md").exists())
 
     def test_central_authorship(self):
-        del self.note["author"]
+        writer = self.note.pop("author")
+        note_id = self.note["id"]
         record = self.root.parent / "ai_author.txt"
-        record.write_text("note | sqlite-locks | Codex\n")
+        record.write_text(f"note | {note_id} | {writer}\n")
         ingest(self.root, self.note)
         self.assertEqual(validate(self.root), 1)
-        record.write_text("note | sqlite-locks-extra | Codex\n")
+        record.write_text(f"note | {note_id}-extra | {writer}\n")
         with self.assertRaisesRegex(ValueError, "authorship"):
             validate(self.root)
 
