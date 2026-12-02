@@ -19,3 +19,5 @@ SQLite serializes writers and WAL allows readers to see a stable snapshot. Read 
 
 - https://www.sqlite.org/isolation.html
 - Reviewed Financial Ledger SRS, FR-3
+
+Research owner: Darell Macwan (`macwandarell`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.

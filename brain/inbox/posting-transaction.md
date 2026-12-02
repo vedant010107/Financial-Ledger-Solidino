@@ -19,3 +19,5 @@ SQLite can autocommit statements individually. Enclose the debit, credit, cached
 
 - https://www.sqlite.org/lang_transaction.html
 - Reviewed Financial Ledger SRS, NFR-4
+
+Research owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.
