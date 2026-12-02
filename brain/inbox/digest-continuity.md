@@ -19,3 +19,5 @@ SHA-256 hashes bytes, so the design must define exactly how posting fields and b
 
 - https://csrc.nist.gov/pubs/fips/180-4/upd1/final
 - Reviewed Financial Ledger SRS, NFR-7
+
+Research owner: Vedansh Patel (`1Vedansh`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.

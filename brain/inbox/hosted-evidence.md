@@ -19,3 +19,5 @@ Configure push and pull_request events and inspect the actual run, commit and jo
 
 - https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows
 - Reviewed Financial Ledger SRS, NFR-11
+
+Research owner: Vedansh Patel (`1Vedansh`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.
