@@ -19,3 +19,5 @@ SQLite binary floating point approximates many decimal fractions. Represent INR 
 
 - https://www.sqlite.org/floatingpoint.html
 - Reviewed Financial Ledger SRS, NFR-3
+
+Research owner: Vedant Savani (`vedant010107`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.

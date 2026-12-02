@@ -19,3 +19,5 @@ HTTP POST alone gives the client no assurance that a second debit is safe. Scope
 
 - https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2
 - Reviewed Financial Ledger SRS, FR-2
+
+Research owner: Vedant Savani (`vedant010107`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.

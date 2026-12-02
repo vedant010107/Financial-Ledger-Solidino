@@ -1,10 +1,10 @@
-# Stage 1 issue drafts
+# Phase 1 issue breakdown (Stage 1)
 
 GitHub issues are assigned to [A, vedant010107, #1](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/1), [B, macwandarell, #2](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/2) and [C, 1Vedansh, #3](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/3). Link PRs and hosted verification evidence as each becomes available.
 
 ## A — Baseline requirements and development plan
 
-Preserve the reviewed SRS and link the development plan to its Appendix D. Use the following groups when opening the implementation and verification issues. Product acceptance is planned.
+Preserve the reviewed SRS and link the [waterfall development plan](../plan/waterfall-plan.md) to its Appendix D. Use the following groups when opening the implementation and verification issues. Product acceptance is planned.
 
 | Requirements | Assigned verification |
 | --- | --- |
