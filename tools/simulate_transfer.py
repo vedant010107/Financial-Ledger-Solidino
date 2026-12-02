@@ -1,14 +1,11 @@
-"""Day 4 product skill. Run against a fresh disposable copy of the packaged service."""
+"""simulate-transfer product skill (SK-5). Run against a fresh disposable copy of the packaged service."""
 from concurrent.futures import ThreadPoolExecutor
 from pathlib import Path
 import argparse
 import secrets
 import tempfile
 
-from test_day3 import service
-
-
-from ledger_client import Client
+from ledger_client import Client, service
 
 
 def simulate(directory, admin, *, demo=False):
