@@ -1,41 +1,15 @@
-"""Exercise the packaged Day 3 service over loopback with a disposable SQLite file."""
+"""FR-1-FR-3 acceptance: wallets, balanced transfers, replay, contention and rollback over loopback."""
 from concurrent.futures import ThreadPoolExecutor
-from contextlib import closing, contextmanager
+from contextlib import closing
 from pathlib import Path
 import http.client
 import json
-import os
-import re
 import secrets
 import sqlite3
-import subprocess
 import tempfile
 import time
 
-ROOT = Path(__file__).resolve().parents[1]
-
-
-@contextmanager
-def service(directory, token):
-    jar, = (ROOT / "target").glob("*.jar")
-    java = Path(os.environ["JAVA_HOME"]) / "bin" / "java"
-    with (directory / "startup.log").open("wb") as output:
-        process = subprocess.Popen([java, "-jar", jar, "--server.port=0"],
-                                   cwd=directory, stdout=output, stderr=subprocess.STDOUT,
-                                   env=dict(os.environ, LEDGER_ADMIN_TOKEN=token))
-    try:
-        for _ in range(300):
-            match = re.search(r"Tomcat started on port (\d+)", (directory / "startup.log").read_text(errors="replace"))
-            if match:
-                yield int(match[1])
-                return
-            if process.poll() is not None:
-                raise RuntimeError("Server startup failed")
-            time.sleep(0.2)
-        raise TimeoutError("Server did not start")
-    finally:
-        process.terminate()
-        process.wait(timeout=15)
+from ledger_client import service
 
 
 def run(directory):

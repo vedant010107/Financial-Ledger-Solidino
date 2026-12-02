@@ -12,8 +12,7 @@ import tempfile
 import threading
 import time
 import uuid
-from simulate_transfer import Client
-from test_day3 import service
+from ledger_client import Client, service
 
 
 def packed(value):
