@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Brain · Financial Ledger</title>
+<style>
+:root {
+  --bg: #02030a;
+  --ink: #e9eeff;
+  --muted: #8f9bc4;
+  --faint: #5b6690;
+  --glass: rgba(14, 18, 42, 0.62);
+  --glass-edge: rgba(150, 170, 255, 0.16);
+  --accent: #8fb2ff;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#stars { z-index: 0; }
+#graph { z-index: 2; cursor: grab; }
+#graph.dragging { cursor: grabbing; }
+#graph.pointing { cursor: pointer; }
+.nebula { position: fixed; border-radius: 50%; filter: blur(70px); opacity: .5; z-index: 1; pointer-events: none; mix-blend-mode: screen; }
+.nebula.a { width: 62vmax; height: 46vmax; left: -14vmax; top: -12vmax; background: radial-gradient(closest-side, rgba(116, 60, 220, .55), rgba(60, 20, 140, .18) 60%, transparent); animation: drift 70s ease-in-out infinite alternate; }
+.nebula.b { width: 54vmax; height: 40vmax; right: -16vmax; bottom: -14vmax; background: radial-gradient(closest-side, rgba(20, 160, 220, .45), rgba(10, 60, 140, .16) 60%, transparent); animation: drift 85s ease-in-out infinite alternate-reverse; }
+.nebula.c { width: 36vmax; height: 26vmax; left: 48vw; top: 6vh; background: radial-gradient(closest-side, rgba(230, 70, 150, .28), transparent 70%); animation: drift 95s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(0, 0) rotate(0deg) scale(1); } to { transform: translate(4vmax, 3vmax) rotate(12deg) scale(1.12); } }
+.vignette { position: fixed; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 6, .7)); }
+.hud { position: fixed; z-index: 5; }
+.glass { background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05); }
+#title { left: 24px; top: 20px; padding: 16px 20px 14px; max-width: 420px; }
+#title .eyebrow { font: 600 11px/1 var(--mono); letter-spacing: .28em; color: var(--muted); text-transform: uppercase; }
+#title h1 { margin: 8px 0 6px; font-size: 30px; line-height: 1.05; letter-spacing: -.02em; font-weight: 750; background: linear-gradient(92deg, #fff 0%, #bcd0ff 40%, #c9a6ff 75%, #7fe6ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 40px rgba(140, 170, 255, .25); }
+#title .stats { font-size: 12.5px; color: var(--muted); }
+#title .stats b { color: var(--ink); font-weight: 600; }
+#search { left: 50%; top: 22px; transform: translateX(-50%); width: min(440px, calc(100vw - 520px)); min-width: 240px; padding: 0; }
+#search input { width: 100%; background: transparent; border: 0; outline: 0; color: var(--ink); font: 14px var(--sans); padding: 13px 16px 13px 40px; }
+#search input::placeholder { color: var(--faint); }
+#search .icon { position: absolute; left: 14px; top: 12px; width: 16px; height: 16px; opacity: .7; }
+#results { list-style: none; margin: 0; padding: 0 6px 6px; display: none; max-height: 50vh; overflow: auto; }
+#results.open { display: block; }
+#results li { padding: 8px 10px; border-radius: 10px; cursor: pointer; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+#results li:hover, #results li.active { background: rgba(140, 170, 255, .12); }
+#results .rk { margin-left: auto; font: 11px var(--mono); color: var(--faint); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; background: currentColor; }
+#legend { left: 24px; bottom: 22px; padding: 12px 12px 10px; }
+#legend .label { font: 600 10.5px/1 var(--mono); letter-spacing: .22em; color: var(--muted); text-transform: uppercase; margin: 0 4px 10px; }
+#legend button { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; color: var(--ink); font: 13px var(--sans); padding: 6px 8px; border-radius: 9px; cursor: pointer; text-align: left; }
+#legend button:hover { background: rgba(140, 170, 255, .1); }
+#legend button.off { opacity: .35; }
+#legend .n { margin-left: auto; font: 11px var(--mono); color: var(--faint); padding-left: 14px; }
+#controls { right: 24px; bottom: 22px; display: flex; gap: 8px; padding: 8px; }
+#controls button { background: rgba(255, 255, 255, .04); border: 1px solid var(--glass-edge); color: var(--ink); font: 12.5px var(--sans); padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+#controls button:hover { background: rgba(140, 170, 255, .14); }
+#controls button.on { border-color: rgba(143, 178, 255, .55); box-shadow: 0 0 16px rgba(143, 178, 255, .25) inset; }
+#hint { left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 12px; color: var(--faint); letter-spacing: .02em; white-space: nowrap; }
+#hint kbd { font: 11px var(--mono); border: 1px solid var(--glass-edge); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; color: var(--muted); }
+#tooltip { position: fixed; z-index: 6; pointer-events: none; padding: 9px 12px; max-width: 320px; font-size: 12.5px; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+#tooltip.show { opacity: 1; transform: none; }
+#tooltip .tt { font-weight: 600; margin-bottom: 3px; }
+#tooltip .ts { color: var(--muted); line-height: 1.4; }
+#panel { right: 20px; top: 20px; bottom: 84px; width: min(460px, calc(100vw - 40px)); padding: 0; display: flex; flex-direction: column; transform: translateX(calc(100% + 40px)); transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
+#panel.open { transform: none; }
+#panel header { padding: 18px 20px 14px; border-bottom: 1px solid var(--glass-edge); position: relative; }
+#panel .kind { display: inline-flex; align-items: center; gap: 8px; font: 600 10.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+#panel h2 { margin: 10px 30px 6px 0; font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
+#panel .path { font: 11.5px var(--mono); color: var(--faint); word-break: break-all; }
+#panel .close { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, .04); color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+#panel .scroll { overflow: auto; padding: 16px 20px 22px; flex: 1; }
+#panel .summary { font-size: 14px; line-height: 1.55; color: #d6defa; margin: 0 0 14px; }
+#panel .meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; margin-bottom: 14px; }
+#panel .meta dt { color: var(--faint); }
+#panel .meta dd { margin: 0; }
+#panel .section { font: 600 10.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 18px 0 9px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, .035); color: var(--ink); cursor: pointer; text-decoration: none; }
+.chip:hover { background: rgba(140, 170, 255, .14); }
+.chip .dot { width: 7px; height: 7px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.actions a { font-size: 12.5px; color: var(--ink); text-decoration: none; border: 1px solid var(--glass-edge); padding: 7px 11px; border-radius: 10px; background: rgba(143, 178, 255, .08); }
+.actions a:hover { background: rgba(143, 178, 255, .2); }
+.md { font-size: 13.5px; line-height: 1.6; color: #cdd6f6; }
+.md h3, .md h4, .md h5 { color: var(--ink); margin: 16px 0 6px; line-height: 1.3; }
+.md h3 { font-size: 15.5px; } .md h4 { font-size: 14px; } .md h5 { font-size: 13px; }
+.md p { margin: 0 0 10px; }
+.md a { color: #9cc0ff; text-decoration: none; border-bottom: 1px dotted rgba(156, 192, 255, .5); }
+.md a.node { color: #b9a2ff; border-bottom-color: rgba(185, 162, 255, .6); cursor: pointer; }
+.md code { font: 12px var(--mono); background: rgba(255, 255, 255, .06); padding: 1px 5px; border-radius: 5px; }
+.md pre { background: rgba(0, 0, 0, .35); border: 1px solid var(--glass-edge); padding: 10px 12px; border-radius: 10px; overflow: auto; font: 11.5px/1.5 var(--mono); }
+.md pre code { background: none; padding: 0; }
+.md ul, .md ol { margin: 0 0 10px; padding-left: 20px; }
+.md table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 6px 0 12px; display: block; overflow: auto; }
+.md th, .md td { border: 1px solid var(--glass-edge); padding: 5px 7px; vertical-align: top; text-align: left; }
+.md th { background: rgba(140, 170, 255, .08); color: var(--ink); }
+#empty { position: fixed; inset: 0; display: none; place-items: center; z-index: 9; color: var(--muted); font-size: 15px; }
+::-webkit-scrollbar { width: 9px; height: 9px; } ::-webkit-scrollbar-thumb { background: rgba(140, 170, 255, .18); border-radius: 9px; }
+@media (max-width: 860px) { #search { left: 24px; right: 24px; top: auto; bottom: 80px; transform: none; width: auto; } #hint { display: none; } #title h1 { font-size: 24px; } #legend { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="nebula a"></div><div class="nebula b"></div><div class="nebula c"></div>
+<canvas id="graph" aria-label="Interactive map of the Financial Ledger knowledge vault"></canvas>
+<div class="vignette"></div>
+
+<div id="title" class="hud glass">
+  <div class="eyebrow">Financial Ledger · Solidino</div>
+  <h1>Second Brain</h1>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div id="search" class="hud glass">
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#b8c6ff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+  <input id="q" type="search" placeholder="Search notes, ADRs, skills or requirement IDs…" autocomplete="off" spellcheck="false">
+  <ul id="results"></ul>
+</div>
+
+<div id="legend" class="hud glass"><div class="label">Constellations</div></div>
+
+<div id="controls" class="hud glass">
+  <button id="btn-labels" title="Cycle label density">Labels: auto</button>
+  <button id="btn-motion" class="on" title="Slow galactic rotation">Orbit</button>
+  <button id="btn-warp" title="Replay the warp-in">Warp</button>
+  <button id="btn-reset" title="Fit everything in view">Reset</button>
+</div>
+
+<div id="hint" class="hud">Drag to pan · scroll to zoom · click a star to read it · <kbd>/</kbd> search · <kbd>Esc</kbd> close</div>
+<div id="tooltip" class="glass"></div>
+
+<aside id="panel" class="hud glass" aria-live="polite">
+  <header>
+    <div class="kind" id="p-kind"></div>
+    <h2 id="p-title"></h2>
+    <div class="path" id="p-path"></div>
+    <button class="close" id="p-close" aria-label="Close">×</button>
+  </header>
+  <div class="scroll" id="p-body"></div>
+</aside>
+<div id="empty">No vault data. Run <code>python tools/brain_map.py</code>.</div>
+
+<script>
+const DATA = {"nodes":[{"id":"bearer-ownership","kind":"research","title":"A token identifies a caller, ownership authorizes a debit","vault":"inbox/bearer-ownership.md","path":"brain/inbox/bearer-ownership.md","folder":"inbox","owner":"vedant010107","verified":"macwandarell","issue":1,"summary":"Possession of a bearer token is sufficient to present it. The ledger must separately check that the caller owns the source wallet. Test a valid user token against another owner’s wallet and expect 403. Per the SRS, return the token once, persist its digest and keep the raw credential out of logs.","sources":["https://www.rfc-editor.org/rfc/rfc6750#section-1.2","Reviewed Financial Ledger SRS, NFR-5"],"requirements":["NFR-5"],"body":"# A token identifies a caller, ownership authorizes a debit\n\nPossession of a bearer token is sufficient to present it. The ledger must separately check that the caller owns the source wallet. Test a valid user token against another owner’s wallet and expect 403. Per the SRS, return the token once, persist its digest and keep the raw credential out of logs.\n\n[[http-outcomes]]\n\n- https://www.rfc-editor.org/rfc/rfc6750#section-1.2\n- Reviewed Financial Ledger SRS, NFR-5\n\nResearch owner: Vedant Savani (`vedant010107`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.","degree":6},{"id":"digest-continuity","kind":"research","title":"What the posting digest proves","vault":"inbox/digest-continuity.md","path":"brain/inbox/digest-continuity.md","folder":"inbox","owner":"1Vedansh","verified":"macwandarell","issue":3,"summary":"SHA-256 hashes bytes, so the design must define exactly how posting fields and both entries become bytes. Per SRS Appendix B.4, start with 64 zero characters and include the previous digest. Test a changed entry and a broken link. Detecting removal of a valid suffix requires a separately trusted head.","sources":["https://csrc.nist.gov/pubs/fips/180-4/upd1/final","Reviewed Financial Ledger SRS, NFR-7"],"requirements":["NFR-7"],"body":"# What the posting digest proves\n\nSHA-256 hashes bytes, so the design must define exactly how posting fields and both entries become bytes. Per SRS Appendix B.4, start with 64 zero characters and include the previous digest. Test a changed entry and a broken link. Detecting removal of a valid suffix requires a separately trusted head.\n\n[[verification-fixtures]]\n\n- https://csrc.nist.gov/pubs/fips/180-4/upd1/final\n- Reviewed Financial Ledger SRS, NFR-7\n\nResearch owner: Vedansh Patel (`1Vedansh`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.","degree":7},{"id":"hosted-evidence","kind":"research","title":"Connect CI evidence to the submitted revision","vault":"inbox/hosted-evidence.md","path":"brain/inbox/hosted-evidence.md","folder":"inbox","owner":"1Vedansh","verified":"macwandarell","issue":3,"summary":"Configure push and pull_request events and inspect the actual run, commit and job conclusions. For the scaffold, record the individual build, lint, tests, secret and vault checks. A workflow file proves configuration; the hosted run and tested revision establish what ran. Record product behavior separately in later stages.","sources":["https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows","Reviewed Financial Ledger SRS, NFR-11"],"requirements":["NFR-11"],"body":"# Connect CI evidence to the submitted revision\n\nConfigure push and pull_request events and inspect the actual run, commit and job conclusions. For the scaffold, record the individual build, lint, tests, secret and vault checks. A workflow file proves configuration; the hosted run and tested revision establish what ran. Record product behavior separately in later stages.\n\n[[digest-continuity]]\n\n- https://docs.github.com/en/actions/reference/workflows-and-actions/events-that-trigger-workflows\n- Reviewed Financial Ledger SRS, NFR-11\n\nResearch owner: Vedansh Patel (`1Vedansh`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.","degree":4},{"id":"http-outcomes","kind":"research","title":"HTTP results a client can act on","vault":"inbox/http-outcomes.md","path":"brain/inbox/http-outcomes.md","folder":"inbox","owner":"vedant010107","verified":"1Vedansh","issue":1,"summary":"A client needs to distinguish a missing credential (401), insufficient permission (403) and a conflict with current wallet state (409). For an unsupported method on an existing route, verify the 405 response includes Allow. Exercise the routes through HTTP so Spring’s default errors cannot silently replace the SRS JSON envelope.","sources":["https://www.rfc-editor.org/rfc/rfc9110#section-15","Reviewed Financial Ledger SRS, IR-7"],"requirements":["IR-7"],"body":"# HTTP results a client can act on\n\nA client needs to distinguish a missing credential (401), insufficient permission (403) and a conflict with current wallet state (409). For an unsupported method on an existing route, verify the 405 response includes Allow. Exercise the routes through HTTP so Spring’s default errors cannot silently replace the SRS JSON envelope.\n\n[[knowledge-provenance]]\n\n- https://www.rfc-editor.org/rfc/rfc9110#section-15\n- Reviewed Financial Ledger SRS, IR-7\n\nResearch owner: Vedant Savani (`vedant010107`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.","degree":8},{"id":"integer-money","kind":"research","title":"Why wallet balances use minor units","vault":"inbox/integer-money.md","path":"brain/inbox/integer-money.md","folder":"inbox","owner":"vedant010107","verified":"1Vedansh","issue":1,"summary":"SQLite binary floating point approximates many decimal fractions. Represent INR 1.25 as 125 paise from the JSON boundary through storage. For a destination already holding the maximum signed 64-bit balance, adding one must reject the whole posting and preserve both balances. Reconciliation may need wider exact totals.","sources":["https://www.sqlite.org/floatingpoint.html","Reviewed Financial Ledger SRS, NFR-3"],"requirements":["NFR-3"],"body":"# Why wallet balances use minor units\n\nSQLite binary floating point approximates many decimal fractions. Represent INR 1.25 as 125 paise from the JSON boundary through storage. For a destination already holding the maximum signed 64-bit balance, adding one must reject the whole posting and preserve both balances. Reconciliation may need wider exact totals.\n\n[[bearer-ownership]]\n\n- https://www.sqlite.org/floatingpoint.html\n- Reviewed Financial Ledger SRS, NFR-3\n\nResearch owner: Vedant Savani (`vedant010107`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.","degree":6},{"id":"posting-transaction","kind":"research","title":"Define the atomic posting boundary","vault":"inbox/posting-transaction.md","path":"brain/inbox/posting-transaction.md","folder":"inbox","owner":"macwandarell","verified":"vedant010107","issue":2,"summary":"SQLite can autocommit statements individually. Enclose the debit, credit, cached balances, audit data and retry result in one explicit write transaction on one connection. Inject a failure between debit and credit and verify both the financial state and key remain available for a clean retry.","sources":["https://www.sqlite.org/lang_transaction.html","Reviewed Financial Ledger SRS, NFR-4"],"requirements":["NFR-4"],"body":"# Define the atomic posting boundary\n\nSQLite can autocommit statements individually. Enclose the debit, credit, cached balances, audit data and retry result in one explicit write transaction on one connection. Inject a failure between debit and credit and verify both the financial state and key remain available for a clean retry.\n\n[[retry-identity]]\n\n- https://www.sqlite.org/lang_transaction.html\n- Reviewed Financial Ledger SRS, NFR-4\n\nResearch owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.","degree":7},{"id":"retry-identity","kind":"research","title":"Recover a transfer whose response was lost","vault":"inbox/retry-identity.md","path":"brain/inbox/retry-identity.md","folder":"inbox","owner":"vedant010107","verified":"macwandarell","issue":1,"summary":"HTTP POST alone gives the client no assurance that a second debit is safe. Scope a stored success to caller, operation and key and compare normalized parameters. If the client retries after commit and restart, replay the saved status and body. Reject a changed amount under that key, and verify only one debit exists.","sources":["https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2","Reviewed Financial Ledger SRS, FR-2"],"requirements":["FR-2"],"body":"# Recover a transfer whose response was lost\n\nHTTP POST alone gives the client no assurance that a second debit is safe. Scope a stored success to caller, operation and key and compare normalized parameters. If the client retries after commit and restart, replay the saved status and body. Reject a changed amount under that key, and verify only one debit exists.\n\n[[integer-money]]\n\n- https://www.rfc-editor.org/rfc/rfc9110#section-9.2.2\n- Reviewed Financial Ledger SRS, FR-2\n\nResearch owner: Vedant Savani (`vedant010107`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.","degree":10},{"id":"snapshot-recovery","kind":"research","title":"Verify the recovered ledger","vault":"inbox/snapshot-recovery.md","path":"brain/inbox/snapshot-recovery.md","folder":"inbox","owner":"macwandarell","verified":"vedant010107","issue":2,"summary":"The SQLite backup API provides a consistent database snapshot. Use a supported snapshot or stop the service, checkpoint and close its database connections before a manual copy. Reopen the restored file, reconcile it, then replay a previously successful key to verify both financial history and its saved response survived.","sources":["https://www.sqlite.org/backup.html","Reviewed Financial Ledger SRS, NFR-4"],"requirements":["NFR-4"],"body":"# Verify the recovered ledger\n\nThe SQLite backup API provides a consistent database snapshot. Use a supported snapshot or stop the service, checkpoint and close its database connections before a manual copy. Reopen the restored file, reconcile it, then replay a previously successful key to verify both financial history and its saved response survived.\n\n[[writer-contention]]\n\n- https://www.sqlite.org/backup.html\n- Reviewed Financial Ledger SRS, NFR-4\n\nResearch owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.","degree":7},{"id":"verification-fixtures","kind":"research","title":"Give concurrent clients the same disposable database","vault":"inbox/verification-fixtures.md","path":"brain/inbox/verification-fixtures.md","folder":"inbox","owner":"1Vedansh","verified":"vedant010107","issue":3,"summary":"JUnit provides temporary directories for isolated tests. Allocate a new file-backed SQLite database per case and point both concurrent clients at that same file through independent connections. Assert committed rows, balances and reconciliation, then close every connection so cleanup also works on Windows.","sources":["https://docs.junit.org/current/writing-tests/annotations.html","Reviewed Financial Ledger SRS, NFR-11"],"requirements":["NFR-11"],"body":"# Give concurrent clients the same disposable database\n\nJUnit provides temporary directories for isolated tests. Allocate a new file-backed SQLite database per case and point both concurrent clients at that same file through independent connections. Assert committed rows, balances and reconciliation, then close every connection so cleanup also works on Windows.\n\n[[snapshot-recovery]]\n\n- https://docs.junit.org/current/writing-tests/annotations.html\n- Reviewed Financial Ledger SRS, NFR-11\n\nResearch owner: Vedansh Patel (`1Vedansh`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.","degree":7},{"id":"writer-contention","kind":"research","title":"Two spenders and one balance","vault":"inbox/writer-contention.md","path":"brain/inbox/writer-contention.md","folder":"inbox","owner":"macwandarell","verified":"1Vedansh","issue":2,"summary":"SQLite serializes writers and WAL allows readers to see a stable snapshot. Read the spendable balance inside the write transaction. With 7,000 available, two independent requests for 5,000 can fund one transfer. Test lock exhaustion separately from insufficient funds so a busy result is correctly accounted for.","sources":["https://www.sqlite.org/isolation.html","Reviewed Financial Ledger SRS, FR-3"],"requirements":["FR-3"],"body":"# Two spenders and one balance\n\nSQLite serializes writers and WAL allows readers to see a stable snapshot. Read the spendable balance inside the write transaction. With 7,000 available, two independent requests for 5,000 can fund one transfer. Test lock exhaustion separately from insufficient funds so a busy result is correctly accounted for.\n\n[[posting-transaction]]\n\n- https://www.sqlite.org/isolation.html\n- Reviewed Financial Ledger SRS, FR-3\n\nResearch owner: Darell Macwan (`macwandarell`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.","degree":7},{"id":"index","kind":"hub","title":"Financial Ledger knowledge index","vault":"index.md","path":"brain/index.md","folder":"root","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":[],"body":"# Financial Ledger knowledge index\n\nOpen the brain directory as an Obsidian vault. Research notes enter through brain-ingest. For the visual second brain, open [the space map](second-brain.html) in any browser or [the canvas](second-brain.canvas) in Obsidian. Link each note to its source, related notes and reviewed SRS requirement IDs.\n\n| Folder | Contents |\n| --- | --- |\n| inbox | Newly ingested notes awaiting refinement |\n| projects | Ledger-specific decisions, stage reviews and AI-session records |\n| areas | Ongoing engineering responsibilities |\n| resources | Distilled reference material |\n| archive | Inactive material retained for traceability |\n\n[[log]] records vault operations. Add links to research notes as they are ingested.\n\n| Work item | Research notes |\n| --- | --- |\n| [Requirements · #1](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/1) | [[http-outcomes]], [[bearer-ownership]], [[integer-money]], [[retry-identity]] |\n| [Persistence · #2](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/2) | [[posting-transaction]], [[writer-contention]], [[snapshot-recovery]] |\n| [Verification · #3](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/3) | [[verification-fixtures]], [[digest-continuity]], [[hosted-evidence]] |\n\n[[knowledge-provenance]] describes the authorship convention.\n\n## Waterfall phase records\n\nThe project follows the [waterfall plan](../docs/plan/waterfall-plan.md). Each phase has one record in projects.\n\n| Phase | Course stage | Record |\n| --- | --- | --- |\n| 1 Requirements | Stage 1 | [[phase-1-requirements]] — drafting, checks and Stage 1 retrospective |\n| 2 Design | Stage 2 | [[phase-2-design]] — design walkthrough and skill evaluation |\n| 3 Implementation | Stage 3 build | [[phase-3-implementation]] — wallet and transfer checks |\n| 4 Verification | Stage 3 submission | [[phase-4-verification]] — audit, recovery and workload evidence |\n| 5 Release and review | Stage 4 | [[phase-5-release]] — rehearsal results |\n| 6 Maintenance | Post-release | [[phase-6-maintenance]] — interface gap closure and defect fixes |\n\n## Visual second brain\n\n`python tools/brain_map.py` turns this vault, the ADRs, the skills and the SRS requirement IDs into two views. CI checks that both are up to date.\n\n- [second-brain.html](second-brain.html): a starfield galaxy that works offline in any browser. The index is the core, phases are planets, research notes are stars, and requirements form the outer field. Click a star to read the note and follow its links. Add `#retry-identity` (any note ID) to the address to open that note.\n- [second-brain.canvas](second-brain.canvas): the same map as an Obsidian canvas, with the notes as live cards.\n- `.obsidian/snippets/second-brain-space.css`: puts a starfield behind Obsidian's graph and canvas, with glowing cards. The vault enables it in dark mode. Graph colours follow the PARA folders.","degree":18},{"id":"log","kind":"log","title":"Vault operation log","vault":"log.md","path":"brain/log.md","folder":"root","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":[],"body":"# Vault operation log\n\n| Operation | Record |\n| --- | --- |\n| Scaffold | Created the Phase 1 vault index and operation log. |\n| 2026-11-27T18:31:29+00:00 | Ingested [[http-outcomes]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[bearer-ownership]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[integer-money]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[retry-identity]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[posting-transaction]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[writer-contention]] |\n| 2026-11-27T18:31:30+00:00 | Ingested [[snapshot-recovery]] |\n| 2026-11-27T18:31:31+00:00 | Ingested [[verification-fixtures]] |\n| 2026-11-27T18:31:31+00:00 | Ingested [[digest-continuity]] |\n| 2026-11-27T18:31:31+00:00 | Ingested [[hosted-evidence]] |\n| 2026-12-02T12:30:00+00:00 | Refined projects for the waterfall plan: day-1-ai-session → [[phase-1-requirements]], day-2-design-review → [[phase-2-design]], day-3-wallets-transfers → [[phase-3-implementation]], day-4-verification → [[phase-4-verification]], day-5-review → [[phase-5-release]]. Content and provenance kept; index and referring links updated. |\n| 2026-12-02T12:30:00+00:00 | Added [[phase-6-maintenance]] for post-release interface verification and defect fixes. |\n| 2026-12-02T14:30:00+00:00 | Added the visual second brain: second-brain.html (browser) and second-brain.canvas (Obsidian), generated by tools/brain_map.py from [[index]] and every linked note; added the space snippet and graph colour groups under .obsidian. |","degree":17},{"id":"phase-1-requirements","kind":"phase","title":"Phase 1 — Requirements: AI session and Stage 1 retrospective","vault":"projects/phase-1-requirements.md","path":"brain/projects/phase-1-requirements.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":[],"body":"# Phase 1 — Requirements: AI session and Stage 1 retrospective\n\nPhase 1 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 1). Session goal: prepare the requirements baseline, scaffold and ten research notes. The repository-root ai_author.txt records contributions by file and note ID.\n\nThe repository already had an initial commit. After verifying the three accounts, the AI drafting assistant cloned that history and opened the three issues linked from [[index]]. The ingestion evaluation used disposable vaults to exercise a valid addition, duplicate rejection, unsafe IDs and broken links. The first scaffold build reached compilation but lacked a JUnit launcher in the offline Maven cache.\n\nThe team confirmed personal verification of all assigned files on 28 November. Note IDs and verification assignments are recorded in the repository-root ai_author.txt.\n\n## Local evidence, 28 November 2026\n\nWindows, Eclipse Temurin 21.0.13.1, Maven wrapper 3.9.11 and Spring Boot 3.5.9. After resolving the missing dependency, `mvnw.cmd -B clean verify` compiled with warnings treated as failures, passed the one Spring context test and packaged the jar. Python unittest discovery passed three ingestion tests. Vault validation found eleven valid pages with research metadata (ten ingested topic drafts and one distilled provenance note). The skill metadata and citation check passed. Gitleaks 8.24.2 scanned the working directory with redacted output and reported zero findings. Hosted CI and the final stage review are pending.\n\n## Stage 1 retrospective\n\nThe wrapper build became reproducible offline after the missing test dependency was cached. Centralizing drafting credit made the checks easier to audit, but required testing the link from each note ID to its disclosure record. After the team confirmation, the clean Java build passed again, all five Python tests passed, the vault and skill validators passed, and the working-directory secret scan found zero leaks. For the design phase, keep the same separation between a planned check, a recorded result and a human review. The PR timelines will carry the hosted results and review decisions.","degree":2},{"id":"phase-2-design","kind":"phase","title":"Phase 2 — Design: session and evaluation","vault":"projects/phase-2-design.md","path":"brain/projects/phase-2-design.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":["SK-2","SK-3","FR-2","SK-4","IR-4","IR-10","FR-1","FR-5"],"body":"# Phase 2 — Design: session and evaluation\n\nPhase 2 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 2) started on main revision 7e14388, the closed Phase 1 baseline. Work items are #10 (API), #11 (storage) and #12 (skills and health). The session translated the reviewed SRS into a contract and design and exercised the health slice. [[knowledge-provenance]] links these artifacts to the existing research.\n\nOn Windows with Java 21, python tools/local_check.py packaged the Spring Boot jar, ran two passing Java tests, started the service on an ephemeral loopback port and verified HTTP 200, JSON status, no-store and nosniff. An invalid JDK path produced a nonzero result. The health unit test initially failed to compile before the controller existed. The five existing Python ingestion tests passed. The vault and skill checks validated eleven notes and four skills.\n\nFor SK-2, a disposable vault copy contained a duplicate of the exact-money note and a misspelled link. Validation detected the link. The evaluation moved the canonical page to resources, retained the duplicate and its provenance in archive, fixed the reference and logged the operations. The resulting vault passed and an unrelated note remained byte-identical.\n\nFor SK-3, the retry question led to [[retry-identity]] and FR-2: a committed request with matching normalized fields replays the saved status/body after restart. Searching the vault for measured production throughput yielded no evidence; the SRS specifies a future reference workload. For SK-4 the successful live check and invalid-toolchain case are recorded above. Phase 2 verification used Windows only by team direction. The reviewed SRS retains its Windows and Linux portability requirement for the project. Hosted CI and human review remain pending until submission.\n\nThe architecture walkthrough established where the write lock is acquired, which writes roll back together and how a committed response survives restart. The health slice provides an early test of the HTTP boundary. Product posting and reconciliation tests belong to Phases 3 and 4. The ADRs are now also filed individually under docs/adr.\n\n## Windows verification and API contract recheck\n\nOn 28 November 2026 the Java 21 local check packaged the service, passed both Java tests, started it on loopback and verified the health response and headers. Five Python tests passed. Vault validation covered eleven notes and skill validation covered four skills. Gitleaks scanned five reachable Git commits and reported zero findings.\n\nThe OpenAPI 3.0.3 document passed openapi-spec-validator and its examples passed openapi-schema-validator. Comparison with SRS IR-4 through IR-10, FR-1 through FR-5 and Appendix C covered all nine methods and paths, access roles, required request fields, success statuses, response shapes and error cases. The check resolved 476 reference occurrences and performed 382 example validations across route uses, including shared headers and errors. The three monetary operations have identical first-success and replay bodies with distinct replay headers. Reconciliation examples cover both clean and inconsistent snapshots.","degree":12},{"id":"phase-3-implementation","kind":"phase","title":"Phase 3 — Implementation: wallets and transfers","vault":"projects/phase-3-implementation.md","path":"brain/projects/phase-3-implementation.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":["FR-1","AC-1","FR-2","FR-3","NFR-2","AC-2","AC-3"],"body":"# Phase 3 — Implementation: wallets and transfers\n\nPhase 3 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 3, build). Baseline e0545bd, the closed Phase 2 design. The team requested local implementation with commits deferred. The work draws on [[posting-transaction]], [[retry-identity]] and [[writer-contention]].\n\n| Work item | Requirement | Executable evidence |\n| --- | --- | --- |\n| [Wallets and HTTP](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/16) | FR-1, AC-1 | tools/test_transfers.py (formerly test_day3.py) registers two users, checks zero opening balance, duplicate rejection, ownership, balanced funding and ordered history. |\n| [Atomic SQLite posting](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/17) | FR-2, FR-3, NFR-2–4 | The fixture compares the exact saved response after restart and checks ledger and retry tables after forced failures and lock exhaustion. |\n| [Loopback acceptance](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/18) | AC-2 and AC-3 | The fixture races a shared key and two distinct keys on independent HTTP requests, and retries after dropping a client connection. |\n\n## Windows evaluation\n\nThe initial test against the Phase 2 jar returned 404 on registration. After implementation, the Spring context check exposed a proxy-generation failure on the final repository class. Allowing Spring to proxy the repository fixed startup. Maven verified the Java 21 build. The loopback suite then observed byte-identical replay, one committed debit per shared key, a single winner in the 7,000-paise race (balances 2,000 and 5,000), a persisted replay after a lost response, 503 busy under a held write lock and rollback under five injected failure cases. Tests use synthetic data in a temporary directory.\n\nThe working tree contains the evaluation and implementation. Human PR review, hosted CI and Linux execution are pending.","degree":12},{"id":"phase-4-verification","kind":"phase","title":"Phase 4 — Verification: evidence, defects and Stage 3 retrospective","vault":"projects/phase-4-verification.md","path":"brain/projects/phase-4-verification.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":["FR-1","AC-1","NFR-2","FR-4","AC-4","NFR-5","FR-5","AC-5","NFR-7","NFR-3","NFR-8","NFR-1","SK-5"],"body":"# Phase 4 — Verification: evidence, defects and Stage 3 retrospective\n\nPhase 4 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 3 submission). Starting revision bf9c0d6 contains the integrated Phase 3 build. The team assigned Phase 4 only to [1Vedansh, reversals and workloads](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/23) and [macwandarell, reconciliation and evidence](https://github.com/vedant010107/Financial-Ledger-Solidino/issues/24). 1Vedansh is the requested reviewer for macwandarell's reconciliation PR; vedant010107 is the requested reviewer for 1Vedansh's reversals and workloads PR. The team reports that review IDs for reviews performed to date are recorded in a physical book. Individual IDs were not supplied in this session. The team confirmed both owners personally checked their assigned work. The results below were measured locally.\n\n| Requirement | Executable check | Local observation |\n| --- | --- | --- |\n| FR-1–3, AC-1–3, NFR-2–4 | python tools/test_transfers.py | Registration, funding, retry, competing spends, contention deadline, rollback and replay after restart passed. |\n| FR-4, AC-4, NFR-5 | python tools/test_audit_recovery.py | Competing distinct keys produced one inverse; same-key replay returned the original result. Reversal of a reversal, an overdrawn recipient and unauthorized requests were rejected. |\n| FR-5, AC-5, NFR-7 | python tools/test_audit_recovery.py | Administrative snapshot independently checked amounts and digests. Editing a cached balance identified its account; modifying an entry identified its posting. A second read left the corrupted snapshot unchanged. |\n| NFR-3, recovery | python tools/test_audit_recovery.py | Overflow was rejected. Repeated maximum-size USD postings produced exact debit and credit totals of 27670116110564327421. A consistent SQLite backup reopened and reconciled to the original report. |\n| NFR-8 | python tools/test_audit_recovery.py | 100 synchronized clients addressed one wallet pair. 100 postings committed, zero busy responses. IDs, balances, counts and the final snapshot agreed. |\n| NFR-1 | python tools/benchmark_transfers.py | Fresh synthetic 10,000-posting INR dataset, 10,000 and zero starting wallet balances, successful initial reconciliation, 20 warm-ups, then ten clients with ten timed transfers each. First run: 100 successful, all within two seconds, p50 0.123 s, p95 0.318 s, p99 0.528 s. Final reconciliation passed. |\n| SK-5 | python tools/simulate_transfer.py | Initial wallets 0/0, funded 10000/0, final 2000/8000 after a replay and two competing requests; three postings and six entries reconciled. |\n\nReference workstation: Windows AMD64, Intel Core i7-8665U, eight logical processors, approximately 15.8 GiB RAM and NVMe SSD. JDK 21 and the repository Maven wrapper packaged the Spring Boot service. The benchmark seeds its historical fixture directly in SQLite, using independent canonical hashes; warm-up and timed transactions run over HTTP. Latencies measure the full request/response. The concurrency test uses a separate disposable database.\n\n## Defect and evaluation log\n\nThe first packaged simulation against the Phase 3 baseline stopped at HTTP 404 for reconciliation. The new read-only route and the simulation now cover this missing behavior. During integration the Phase 3 method map also needed the two new routes; regression assertions check the 405 Allow headers. Phase 3 fault-injection regressions remain in CI. The consolidated defect log is in docs/testing/test-plan.md. The suite uses isolated databases and the benchmark never contacts a payment provider.\n\n## Retrospective\n\nReplay must be checked before reversal eligibility within the same write transaction; otherwise a valid replay can appear to be a second reversal. Separate fixtures for corruption, recovery and latency allow a clean snapshot to be compared with the damaged one without contaminating the benchmark. See [[retry-identity]], [[digest-continuity]] and [[snapshot-recovery]].\n\nThe CI workflow is configured for Windows and Ubuntu, including build, health, acceptance, simulation, benchmark, vault and skill checks and secret scanning. Hosted Phase 4 results, PRs and physical review references can be attached after submission. These local results did not establish raw HTTP framing or idle-timeout coverage; [[phase-6-maintenance]] closes those gaps.\n\nFinal Windows rerun after the route-method change: build, two Java tests, live health, AC-4/AC-5, transfer simulation, 100 concurrent successes and Phase 3 regressions passed. Benchmark: 100/100 successful within two seconds, p50 0.201 s, p95 0.391 s, p99 0.463 s; reconciliation passed.","degree":20},{"id":"phase-5-release","kind":"phase","title":"Phase 5 — Release and review: rehearsal","vault":"projects/phase-5-release.md","path":"brain/projects/phase-5-release.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":[],"body":"# Phase 5 — Release and review: rehearsal\n\nPhase 5 of the [waterfall plan](../../docs/plan/waterfall-plan.md) (course Stage 4). On 1 December 2026 the Windows rehearsal used a fresh checkout of the closed Phase 4 baseline at f69c090 and Temurin 21. The local check and original transfer simulation ran against that baseline. The extended demo ran after copying the Phase 5 simulation script into the checkout.\n\nThe original simulation reconciled three postings and six entries. Reversing the 5,000-unit transfer restored the wallets to 7,000 and 3,000 minor units. Both histories contained the original and inverse entries. Four postings and eight entries reconciled after replay.\n\nThe vault query for a lost transfer response led to [[retry-identity]] and the SRS. A query for measured production throughput exposed an evidence gap. The refine rehearsal used a temporary vault copy. See the [demo guide](../../docs/demo.md) and [requirement trace](../../docs/traceability.md).\n\nThe team confirmed that all three teammates personally verified the Phase 5 work. The [demo PR](https://github.com/vedant010107/Financial-Ledger-Solidino/pull/29) merged with passing Windows, Ubuntu and secret-scanning checks. The live presentation and release tag are pending. The [final report](../../docs/release/final-report.md) and presentation runbook in the [demo guide](../../docs/demo.md) prepare both. Post-release verification gaps moved to [[phase-6-maintenance]].","degree":4},{"id":"phase-6-maintenance","kind":"phase","title":"Phase 6 — Maintenance: interface gap closure and defect fixes","vault":"projects/phase-6-maintenance.md","path":"brain/projects/phase-6-maintenance.md","folder":"projects","owner":null,"verified":null,"issue":null,"summary":"","sources":[],"requirements":["IR-1","IR-5","IR-11","TQ-1","TQ-2","NFR-1","FR-2"],"body":"# Phase 6 — Maintenance: interface gap closure and defect fixes\n\nPhase 6 of the [waterfall plan](../../docs/plan/waterfall-plan.md) started from the released Phase 5 baseline 2946a49. The Phase 5 trace at that commit left three requirements without direct evidence: IR-1 file permissions, IR-5 connector-level framing and IR-11 idle timeout. The Java suite also had no TQ-1/TQ-2 unit tests. On 2 December 2026 the maintenance AI assistant drafted the checks and fixes at macwandarell's request. The local changes await team review, issues and PRs. This is a significant AI session under the course policy. Sources: [[http-outcomes]], [[verification-fixtures]], [[knowledge-provenance]].\n\n## Baseline\n\nOn macOS 27.2 (Apple M3, 8 logical CPUs) with Homebrew OpenJDK 21.0.13.1 and Python 3.11.12, all nine documented checks passed on the unchanged 2946a49 tree. The NFR-1 benchmark gave p50 0.004 s, p95 0.049 s and p99 0.125 s, with 100 of 100 transfers under two seconds.\n\n## What the new checks found\n\n`tools/test_interface.py` sends raw socket requests to the packaged jar. Against the Phase 5 code it found four defects. The [defect log](../../docs/testing/test-plan.md#defect-log) records them as D6–D9.\n\n| Defect | Observation before the fix | Fix | Evidence after the fix |\n| --- | --- | --- | --- |\n| D6 Connector errors were HTML | 9 of 21 framing cases returned Tomcat's `text/html` page: malformed or garbage request line, header name with a space, missing Host, conflicting or non-numeric Content-Length, oversized headers, unknown transfer coding (501), HTTP/3.0 (505) and an encoded slash | LedgerErrorValve replaces the host error valve | 24 cases return sanitized JSON with no-store and nosniff |\n| D7 `Accept: text/html` gave HTML | An unknown route returned Spring's HTML Whitelabel page | Ignore Accept; disable ErrorMvcAutoConfiguration | Unknown route, unauthorized and bad request with an HTML Accept all return JSON |\n| D8 Stalled body held 30 s | Headers plus a partial body, then silence: the connection closed after 30.09 s (read timeout, then a second wait to drain the body) | 408 `request_timeout` and no draining | 15.1–15.2 s |\n| D9 Data directory world-readable | `--ledger.db-path` in a new directory gave the directory mode 0755 | Create it with 0700 on POSIX | Directory 0700; database, WAL and SHM 0600 under umask 022 |\n\nChecks that passed without changes: missing, short and non-loopback startup settings exit nonzero without echoing the credential. A loose 0644 database is tightened to 0600 on restart. Chunked bodies get 411, and a declared body over 16 384 bytes gets 413. A truncated body leaves no record. Idle, stalled-header and kept-alive connections close at about 15 s. Neither credential appears in the service log.\n\nThe TQ-1/TQ-2 gap was closed with `LedgerCoreTest`: six JUnit tests on a fresh SQLite file covering byte-identical replay, changed-input conflict, retry scope, rollback with a reusable key, checked overflow (including the clearing account), immutable rows, once-only reversal and tamper detection.\n\n## Final local evidence\n\nmacOS (same environment as the baseline): `mvnw clean verify` built with warnings as errors and passed 8 Java tests (previously 2). local-check passed all four steps. test_transfers, test_interface (4 PASS lines, 48 s), simulate_transfer with and without `--demo`, test_audit_recovery (100 of 100 concurrent transfers committed, 0 busy), test_reconciliation, 5 brain-ingest tests, vault validation (11 notes) and skill validation (5 skills) all passed. Benchmark: 100 of 100 within two seconds, p50 0.003 s, p95 0.047 s, p99 0.156 s, reconciled.\n\nLinux (Ubuntu 22.04, aarch64, 4 CPUs, Temurin 21.0.9, Python 3.10.12), using the jar built on macOS: all Python suites passed. The IR-11 times were 15.1, 15.1, 15.1 and 16.0 s. Benchmark: p50 0.008 s, p95 0.136 s, p99 0.340 s, 100 of 100 within two seconds. Maven could not reach its repository from that sandbox, so the Java build and JUnit tests ran on macOS only. Windows was not run; CI covers Windows and Ubuntu once the changes are pushed.\n\nThe curl walkthrough in the demo guide was run against a temporary server: the retried transfer returned `Idempotent-Replayed: true` with the same transaction ID.\n\n## Retrospective\n\n**What worked.** Testing over raw sockets found defects that the `http.client` suites could not reach, because those suites always send well-formed requests. Running each new check against the build before its fix showed that the D6–D9 regression checks fail without the change. LedgerCoreTest covers behavior that already worked, so it guards against future regressions rather than demonstrating a defect.\n\n**What did not.** The Phase 2 design already called for sanitized container errors and a timed idle check, but no exit gate required evidence for them, so the gap survived three phases.\n\n**What to change.** Make each phase's exit gate require one executable check per IR row, not only per FR row.\n\n## Visual second brain and demonstration script\n\nOn the same day, macwandarell asked for a more visual vault and a ready-to-present demo. `tools/brain_map.py` reads every vault page, ADR, skill and SRS requirement ID and writes two views. `second-brain.html` is a self-contained starfield graph for any browser. `second-brain.canvas` is the Obsidian canvas. CI fails if either is stale. The map holds 69 nodes and 162 links, and headless Chrome on macOS rendered it with no console errors. `tools/demo_ledger.py` plays 13 scenes on a disposable ledger. On macOS all 66 live checks passed in about 15 s with `--fast`.\n\nDuring the demo, a storm of 120 simultaneous connections overflowed Tomcat's default accept queue of 100, and some connections were refused at the socket level. The script now sends 100 requests and resends any dropped connection with the same Idempotency-Key, which demonstrates FR-2 under load.","degree":14},{"id":"knowledge-provenance","kind":"resource","title":"Preserve note and decision provenance","vault":"resources/knowledge-provenance.md","path":"brain/resources/knowledge-provenance.md","folder":"resources","owner":"macwandarell","verified":"vedant010107","issue":null,"summary":"The course requires sourced notes, genuine member authorship and references from each ADR and skill to a distilled note.","sources":["Course SDLC workflow, Second Brain requirements SB-1 through SB-6","Reviewed SRS sections 5.4 and 6.2"],"requirements":["SB-3","SB-6","NFR-10"],"body":"# Preserve note and decision provenance\n\nCapture a source, a ledger-specific finding and its requirement. Use the note ID to look up the writer and subsequent contributions in the repository-root ai_author.txt. Link the skill or design decision back to the note so a reviewer can follow the reasoning. [[index]]\n\nResearch owner: Darell Macwan (`macwandarell`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.","degree":16},{"id":"adr-0001","kind":"adr","title":"ADR 1 — HTTP boundary and identity","vault":null,"path":"docs/adr/0001-http-boundary-and-identity.md","folder":"docs/adr","summary":"Accepted","requirements":["IR-1","IR-11","NFR-5","NFR-6","IR-4","IR-9"],"body":"# ADR 1 — HTTP boundary and identity\n\n- **Status:** Accepted (amended by [ADR 4](0004-container-errors-and-stalled-bodies.md))\n- **Phase:** 2 Design (Stage 2), issue #10–11\n- **Requirements:** IR-1–IR-11, NFR-5, NFR-6\n- **Distilled note:** [[knowledge-provenance]] ([brain/resources/knowledge-provenance.md](../../brain/resources/knowledge-provenance.md))\n\n## Context\n\nThe SRS requires a strict local HTTP contract (IR-1–IR-11) with bearer identity, owner and administrator roles and sanitized errors, and Spring Boot is mandatory. Validation has to happen at the right layer: Tomcat frames the request before Spring MVC sees it. Research: [bearer-ownership](../../brain/inbox/bearer-ownership.md) and [http-outcomes](../../brain/inbox/http-outcomes.md).\n\n## Decision\n\nUse Java 21 with Spring Boot 3.5.9. Its dependency management pins Spring MVC 6.2.15, Tomcat 10.1.50, Jackson 2.19.4 and Xerial SQLite JDBC 3.49.1.0. The adapter owns request validation, the posting service owns accounting rules, and a repository interface owns one connection per transaction. See [[knowledge-provenance]] and the bearer-ownership and http-outcomes notes.\n\nIR-1–3: bind to loopback (default 127.0.0.1:8000). Read LEDGER_ADMIN_TOKEN at startup and reject a missing or short secret with a sanitized error. For the SQLite implementation, accept a local data path, initialize the schema and restrict the directory and database, WAL and SHM files to the operator.\n\nIR-4–8: public registration returns a UUID and a once-visible user token derived from 32 secure random bytes. Store its digest. Authenticate the bearer before owner/admin decisions. Parse one UTF-8 JSON object, reject duplicate keys, unknown or missing fields, malformed UUIDs, query strings and GET bodies. Enforce the 16,384-byte limit while reading. Reject unsupported media types with 415, chunking with 411 and oversized bodies with 413. Tomcat enforces wire framing before MVC. Verify connector-level failures over real sockets and supply a sanitized container error handler where MVC is bypassed. Return JSON with no-store and nosniff. Use 400 for invalid input, 401 for invalid identity, 403 for wrong role/owner, 404 for unknown route/resource, 405 with Allow for wrong method, 409 for state conflicts, 500 for internal failure. Never log credentials.\n\nIR-9–11: accept exactly one visible-ASCII retry key of 1–128 characters for money-changing calls. Return the original status/body plus a replay header. Budget five seconds cumulatively for write-lock waiting, then roll back and return 503 busy. Set idle/request-read timeout to 15 seconds and verify the SRS five-second tolerance independent of database duration.\n\n## Consequences\n\nThe adapter, posting service and repository can be tested separately. Connector-level failures need their own JSON handling because they bypass MVC; ADR 4 records how that was done after the Phase 6 interface checks.","degree":9},{"id":"adr-0002","kind":"adr","title":"ADR 2 — SQLite and balanced postings","vault":null,"path":"docs/adr/0002-sqlite-balanced-postings.md","folder":"docs/adr","summary":"Accepted","requirements":["FR-1","FR-3","FR-4","NFR-2","NFR-3","NFR-4","BR-1","BR-5","BR-3","NFR-1"],"body":"# ADR 2 — SQLite and balanced postings\n\n- **Status:** Accepted\n- **Phase:** 2 Design (Stage 2), issue #10–11\n- **Requirements:** FR-1, FR-3, FR-4, NFR-2, NFR-3, NFR-4, BR-1–BR-5\n- **Distilled note:** [[knowledge-provenance]] ([brain/resources/knowledge-provenance.md](../../brain/resources/knowledge-provenance.md))\n\n## Context\n\nBalances must stay exact under concurrent requests and failures (FR-1, FR-3, NFR-2–NFR-4, BR-1–BR-3). SQLite is the recommended local store; it allows one writer at a time. Research: [posting-transaction](../../brain/inbox/posting-transaction.md), [writer-contention](../../brain/inbox/writer-contention.md) and [integer-money](../../brain/inbox/integer-money.md).\n\n## Decision\n\nUse WAL on a local disk, foreign_keys=ON on each connection, synchronous=FULL and BEGIN IMMEDIATE before the funds check. Compute each busy wait from the remaining monotonic five-second budget. Successful response publication follows commit. Owner-only reads use a committed snapshot. See [[knowledge-provenance]], posting-transaction and writer-contention.\n\n| Relation | Keys, relationships and enforcement |\n| --- | --- |\n| users | UUID primary key, unique token digest, validated name |\n| accounts | UUID primary key, nullable owner FK, currency, signed integer balance. Unique owner/currency for wallets, unique currency for ownerless clearing accounts. CHECK nonnegative user balance. |\n| postings | UUID primary key, unique increasing sequence, currency, positive amount, UTC timestamp, kind, optional unique original-posting FK and digest. |\n| entries | Posting FK, account FK, side, positive amount. Primary key (posting, side). Transaction boundary inserts exactly two entries and verifies equal amount, distinct accounts and matching currency before commit. Index account and posting for ordered history. |\n| retries | Primary key (caller, operation, key), normalized fingerprint, posting FK, exact response bytes and HTTP status. Persist within posting transaction. |\n\nUse strict integer storage and checked Java arithmetic, with BigInteger for wider reconciliation sums. Each posting debits and credits equal integer minor units in one currency. Funding debits that currency’s clearing account. Triggers reject updates/deletes to postings, entries and successful retries. A reversal appends an inverse pair; reject a spent recipient, second reversal and reversal of a reversal.\n\nThe class and ER diagrams are in the [design document](../design/design.md) and the DDL in [schema.sql](../design/schema.sql).\n\n## Consequences\n\nAll writes serialize on one SQLite writer, which is enough for the NFR-1 reference workload (see [phase-4-verification](../../brain/projects/phase-4-verification.md)). Triggers make ordinary updates and deletes of committed rows fail, so corrections are reversals.","degree":15},{"id":"adr-0003","kind":"adr","title":"ADR 3 — Replay, integrity and recovery","vault":null,"path":"docs/adr/0003-replay-integrity-recovery.md","folder":"docs/adr","summary":"Accepted","requirements":["FR-2","FR-4","FR-5","NFR-4","NFR-7","BR-6"],"body":"# ADR 3 — Replay, integrity and recovery\n\n- **Status:** Accepted\n- **Phase:** 2 Design (Stage 2), issue #10–11\n- **Requirements:** FR-2, FR-4, FR-5, NFR-4, NFR-7, BR-6\n- **Distilled note:** [[knowledge-provenance]] ([brain/resources/knowledge-provenance.md](../../brain/resources/knowledge-provenance.md))\n\n## Context\n\nA client that loses a response must be able to retry without a second debit (FR-2, BR-6). Reconciliation must detect altered balances and entries (FR-5, NFR-7), and a restored backup must reconcile. Research: [retry-identity](../../brain/inbox/retry-identity.md), [digest-continuity](../../brain/inbox/digest-continuity.md) and [snapshot-recovery](../../brain/inbox/snapshot-recovery.md).\n\n## Decision\n\nCanonical retry input is UTF-8 compact JSON with fixed keys in lexical order, normalized lowercase UUID strings and base-ten integer amounts. Include the operation and every validated parameter (including reversal target). SHA-256 that byte sequence. Scope lookup by caller, operation and key. See [[knowledge-provenance]], retry-identity, digest-continuity and snapshot-recovery.\n\nFor the posting chain encode a JSON array in fixed order: version 1, previous lowercase hex digest, sequence, posting UUID, UTC timestamp formatted with exactly three fractional digits and Z, kind, currency, amount, original UUID or null, then debit and credit arrays each containing account UUID and amount. Use compact UTF-8 JSON, canonical UUIDs and exact decimal integers. First previous digest is 64 zeroes. Compare recomputed digests and sequence continuity during reconciliation. A separately trusted head would be required to detect valid suffix removal.\n\nThe sequence diagram and failure walkthrough are in the [design document](../design/design.md).\n\n## Consequences\n\nReplay is checked before eligibility inside the same write transaction, so a valid replay is never mistaken for a second reversal. The chain exposes an edited row or broken link; removal of a valid suffix needs an externally trusted head, which is outside the SRS trust boundary.","degree":10},{"id":"adr-0004","kind":"adr","title":"ADR 4 — Container errors and stalled request bodies","vault":null,"path":"docs/adr/0004-container-errors-and-stalled-bodies.md","folder":"docs/adr","summary":"Proposed","requirements":["IR-1","IR-5","IR-6","IR-7","IR-11","NFR-6"],"body":"# ADR 4 — Container errors and stalled request bodies\n\n- **Status:** Proposed (Phase 6 change request, awaiting team review)\n- **Phase:** 6 Maintenance (post-release)\n- **Requirements:** IR-1, IR-5, IR-6, IR-7, IR-11, NFR-6\n- **Distilled note:** [[knowledge-provenance]] ([brain/resources/knowledge-provenance.md](../../brain/resources/knowledge-provenance.md))\n- **Amends:** [ADR 1](0001-http-boundary-and-identity.md)\n\n## Context\n\nADR 1 said connector-level failures should be checked over real sockets and given a sanitized container error handler where MVC is bypassed. The Phase 5 trace still listed that check, file-permission evidence and a timed idle measurement as pending. Raw-socket tests in `tools/test_interface.py` then found these defects in the released build:\n\n1. Requests that Tomcat rejects before MVC returned Tomcat's HTML error page. Examples: a malformed request line, a missing Host, conflicting Content-Length, oversized headers, an unknown transfer coding, HTTP/3.0, and an encoded slash in the path. That breaks IR-6 (JSON, no-store, nosniff) and IR-7 (structured error).\n2. With `Accept: text/html`, error responses fell through to Spring Boot's HTML \"Whitelabel\" error page.\n3. A request that stopped sending its declared body held the connection for about 30 s: one 15 s read timeout, then a second 15 s while Tomcat drained the unread body. IR-11 allows 15 s plus 5 s tolerance.\n4. A data directory created by the service was left world-readable (0755), although ADR 1 restricts it to the operator (IR-1).\n\nResearch: [http-outcomes](../../brain/inbox/http-outcomes.md) and [verification-fixtures](../../brain/inbox/verification-fixtures.md).\n\n## Decision\n\n- Replace the host's ErrorReportValve with `LedgerErrorValve`. It renders every container-level error as `{\"error\":{\"code\",\"message\"}}` with `application/json`, `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. It reveals no server name, version or stack trace.\n- Disable Spring Boot's `ErrorMvcAutoConfiguration`, so any remaining `sendError` path reaches the same valve. Ignore the Accept header and always negotiate `application/json`.\n- When reading a request body fails because the client stalled, return 408 `request_timeout` and tell Tomcat not to drain the remaining input. The connection then closes once the 15 s idle limit expires.\n- Create a missing data directory with mode 0700 on POSIX systems. An existing directory such as the working directory is left unchanged. The database file stays 0600, and SQLite gives the WAL and SHM files the database file's mode.\n\n## Consequences\n\nEvery response the service produces is JSON with the IR-6 headers, whether it comes from MVC or the container. Connector-level codes are `bad_request`, `length_required`, `body_too_large`, `headers_too_large`, `not_implemented`, `http_version_not_supported` and `request_timeout`. `tools/test_interface.py` runs on every CI push as the regression suite. Its POSIX permission check is skipped on Windows, where the existing owner-only ACL applies.","degree":9},{"id":"skill-brain-ingest","kind":"skill","title":"brain-ingest","vault":null,"path":".agents/skills/brain-ingest/SKILL.md","folder":".agents/skills","summary":"Add sourced Financial Ledger research to the Obsidian vault with a unique ID, trace links and an operation log entry.","requirements":["SK-1","NFR-10"],"body":"Prepare a JSON object with id (lowercase hyphenated words), title, owner, verification_assigned_to, verified_by, summary, sources, requirements and links. The last three fields are nonempty lists. Link existing vault page IDs. Record the assigned work item. Use author for an actual writer or identify the writer in the root ai_author.txt using the note ID. Assign a checker other than the owner. Set verified_by to null until the checker supplies a statement recorded in ai_author.txt.\n\nFrom the repository root run `python tools/brain.py --ingest <note.json>`. Check the new page in brain/inbox and the appended entry in brain/log.md. Use `python tools/brain.py --vault <temporary-vault> --ingest <fixture.json>` for evaluation. A duplicate, invalid ID or broken link fails the operation. See [[knowledge-provenance]] for the source and authorship convention. Implements SK-1 and NFR-10.","degree":3},{"id":"skill-brain-query","kind":"skill","title":"brain-query","vault":null,"path":".agents/skills/brain-query/SKILL.md","folder":".agents/skills","summary":"Answer ledger questions or draft SRS and ADR passages from the Obsidian vault with source and requirement citations.","requirements":["SK-3"],"body":"For SK-3, start at brain/index.md. Search titles, summaries, requirements and body text in brain/ with rg. Follow a relevant wikilink and inspect the cited source or SRS section before making a claim. Give the answer in plain language and cite the stable note ID, underlying source and requirement. Distinguish planned behavior from observed test evidence. For a requested ADR draft, supply context, decision and consequences with those citations. Use [[knowledge-provenance]] to resolve contributions.\n\nIf the notes lack the requested fact, describe the gap and identify evidence needed to answer. Do not fill in numbers or decisions from uncited assumptions. Run read-only unless the user requests saving a draft.","degree":2},{"id":"skill-brain-refine","kind":"skill","title":"brain-refine","vault":null,"path":".agents/skills/brain-refine/SKILL.md","folder":".agents/skills","summary":"Refine Financial Ledger vault notes into PARA, merge duplicate research and repair note links while preserving provenance.","requirements":["SK-2","NFR-10"],"body":"Work from the repository root. Read brain/index.md, brain/log.md, ai_author.txt and the candidate notes. For each candidate choose inbox for undecided material, projects for deliverable-specific work, areas for ongoing responsibilities, resources for reusable research and archive for retired records. Preserve stable IDs when moving a page. Use [[knowledge-provenance]] for the provenance rules (SK-2, NFR-10).\n\nFor overlapping notes, choose a canonical ID. Merge distinct findings, sources, requirement IDs and attribution into the canonical record. Keep the retired ID as an archive page linking to the canonical ID, and retain its central attribution and historical ingestion log. Update referring wikilinks and metadata links together. Repair a dangling link only when the intended target is supported by the note text; otherwise report the unresolved reference. Preserve unrelated files.\n\nRecord old/new paths, IDs, merge decisions and evidence in brain/log.md. Run python tools/brain.py and inspect the diff including preservation of source URLs and unrelated notes. Evaluate moves and merges on a disposable copy first. Record results in the stage review.","degree":3},{"id":"skill-local-check","kind":"skill","title":"local-check","vault":null,"path":".agents/skills/local-check/SKILL.md","folder":".agents/skills","summary":"Build the Java 21 ledger, run its tests and check the packaged Spring service over loopback using disposable state.","requirements":["SK-4"],"body":"From the repository root select a JDK 21 via JAVA_HOME and run python tools/local_check.py. Read the separate build, test, startup and GET results and the exit status. On failure use the first failing step and process output for diagnosis. The script owns the temporary data directory and service process and cleans them on exit. Archive actual output with the tested revision and OS in the stage review. Implements SK-4. See [[knowledge-provenance]] and the verification-fixtures note.","degree":2},{"id":"skill-simulate-transfer","kind":"skill","title":"simulate-transfer","vault":null,"path":".agents/skills/simulate-transfer/SKILL.md","folder":".agents/skills","summary":"Demonstrate and verify the synthetic wallet journey including replay, concurrent spending and administrative reconciliation.","requirements":["SK-5","AC-1","AC-3"],"body":"Implements SK-5 and AC-1 through AC-3. Build the current Git revision with the Maven wrapper and JDK 21, then run `python tools/simulate_transfer.py` from the repository root with JAVA_HOME set. The script starts the packaged jar on an ephemeral loopback port, creates two INR wallets on a fresh temporary database, funds one, submits and retries a transfer, races two spending requests and reconciles. It stops its own service and removes its synthetic data. Inspect the exit status and capture the actual output with the revision and platform. See [[knowledge-provenance]] and the retry-identity and writer-contention notes.","degree":4},{"id":"req-AC-1","kind":"requirement","title":"AC-1","summary":"Wallet acceptance","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-AC-2","kind":"requirement","title":"AC-2","summary":"Retry acceptance","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-AC-3","kind":"requirement","title":"AC-3","summary":"Race acceptance","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-AC-4","kind":"requirement","title":"AC-4","summary":"Reversal acceptance","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-AC-5","kind":"requirement","title":"AC-5","summary":"Reconciliation acceptance","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-BR-1","kind":"requirement","title":"BR-1","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-BR-3","kind":"requirement","title":"BR-3","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-BR-5","kind":"requirement","title":"BR-5","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-BR-6","kind":"requirement","title":"BR-6","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-FR-1","kind":"requirement","title":"FR-1","summary":"Wallet initialization","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":4},{"id":"req-FR-2","kind":"requirement","title":"FR-2","summary":"Idempotent transfers","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":5},{"id":"req-FR-3","kind":"requirement","title":"FR-3","summary":"Concurrent balance mutability","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-FR-4","kind":"requirement","title":"FR-4","summary":"Immutable audit trail","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-FR-5","kind":"requirement","title":"FR-5","summary":"Ledger reconciliation","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-IR-1","kind":"requirement","title":"IR-1","summary":"Local database path and loopback","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-IR-4","kind":"requirement","title":"IR-4","summary":"Nine API operations","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-IR-5","kind":"requirement","title":"IR-5","summary":"Strict JSON framing","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-IR-6","kind":"requirement","title":"IR-6","summary":"JSON responses, no-store, nosniff","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-IR-7","kind":"requirement","title":"IR-7","summary":"Structured errors","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-IR-9","kind":"requirement","title":"IR-9","summary":"Idempotency-Key header","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-IR-10","kind":"requirement","title":"IR-10","summary":"Busy writer returns 503","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-IR-11","kind":"requirement","title":"IR-11","summary":"15-second idle timeout","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-1","kind":"requirement","title":"NFR-1","summary":"Response time","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-2","kind":"requirement","title":"NFR-2","summary":"Bounded contention","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-3","kind":"requirement","title":"NFR-3","summary":"Exact integer money","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-4","kind":"requirement","title":"NFR-4","summary":"Atomicity and durability","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":4},{"id":"req-NFR-5","kind":"requirement","title":"NFR-5","summary":"Authorization","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-6","kind":"requirement","title":"NFR-6","summary":"Validation and confidentiality","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-NFR-7","kind":"requirement","title":"NFR-7","summary":"Audit integrity","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-8","kind":"requirement","title":"NFR-8","summary":"Concurrency correctness","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-NFR-10","kind":"requirement","title":"NFR-10","summary":"Knowledge quality","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":3},{"id":"req-NFR-11","kind":"requirement","title":"NFR-11","summary":"Test isolation and reproducibility","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-SB-3","kind":"requirement","title":"SB-3","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-SB-6","kind":"requirement","title":"SB-6","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-SK-1","kind":"requirement","title":"SK-1","summary":"brain-ingest","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-SK-2","kind":"requirement","title":"SK-2","summary":"brain-refine","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-SK-3","kind":"requirement","title":"SK-3","summary":"brain-query","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-SK-4","kind":"requirement","title":"SK-4","summary":"local-check","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-SK-5","kind":"requirement","title":"SK-5","summary":"simulate-transfer","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":2},{"id":"req-TQ-1","kind":"requirement","title":"TQ-1","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1},{"id":"req-TQ-2","kind":"requirement","title":"TQ-2","summary":"Requirement in the reviewed SRS","vault":null,"path":"docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf","folder":"SRS","requirements":[],"body":"","degree":1}],"links":[{"source":"bearer-ownership","target":"http-outcomes","kind":"link"},{"source":"digest-continuity","target":"verification-fixtures","kind":"link"},{"source":"hosted-evidence","target":"digest-continuity","kind":"link"},{"source":"http-outcomes","target":"knowledge-provenance","kind":"link"},{"source":"integer-money","target":"bearer-ownership","kind":"link"},{"source":"posting-transaction","target":"retry-identity","kind":"link"},{"source":"retry-identity","target":"integer-money","kind":"link"},{"source":"snapshot-recovery","target":"writer-contention","kind":"link"},{"source":"verification-fixtures","target":"snapshot-recovery","kind":"link"},{"source":"writer-contention","target":"posting-transaction","kind":"link"},{"source":"index","target":"log","kind":"link"},{"source":"index","target":"http-outcomes","kind":"link"},{"source":"index","target":"bearer-ownership","kind":"link"},{"source":"index","target":"integer-money","kind":"link"},{"source":"index","target":"retry-identity","kind":"link"},{"source":"index","target":"posting-transaction","kind":"link"},{"source":"index","target":"writer-contention","kind":"link"},{"source":"index","target":"snapshot-recovery","kind":"link"},{"source":"index","target":"verification-fixtures","kind":"link"},{"source":"index","target":"digest-continuity","kind":"link"},{"source":"index","target":"hosted-evidence","kind":"link"},{"source":"index","target":"knowledge-provenance","kind":"link"},{"source":"index","target":"phase-1-requirements","kind":"link"},{"source":"index","target":"phase-2-design","kind":"link"},{"source":"index","target":"phase-3-implementation","kind":"link"},{"source":"index","target":"phase-4-verification","kind":"link"},{"source":"index","target":"phase-5-release","kind":"link"},{"source":"index","target":"phase-6-maintenance","kind":"link"},{"source":"log","target":"http-outcomes","kind":"link"},{"source":"log","target":"bearer-ownership","kind":"link"},{"source":"log","target":"integer-money","kind":"link"},{"source":"log","target":"retry-identity","kind":"link"},{"source":"log","target":"posting-transaction","kind":"link"},{"source":"log","target":"writer-contention","kind":"link"},{"source":"log","target":"snapshot-recovery","kind":"link"},{"source":"log","target":"verification-fixtures","kind":"link"},{"source":"log","target":"digest-continuity","kind":"link"},{"source":"log","target":"hosted-evidence","kind":"link"},{"source":"log","target":"phase-1-requirements","kind":"link"},{"source":"log","target":"phase-2-design","kind":"link"},{"source":"log","target":"phase-3-implementation","kind":"link"},{"source":"log","target":"phase-4-verification","kind":"link"},{"source":"log","target":"phase-5-release","kind":"link"},{"source":"log","target":"phase-6-maintenance","kind":"link"},{"source":"phase-2-design","target":"knowledge-provenance","kind":"link"},{"source":"phase-2-design","target":"retry-identity","kind":"link"},{"source":"phase-3-implementation","target":"posting-transaction","kind":"link"},{"source":"phase-3-implementation","target":"retry-identity","kind":"link"},{"source":"phase-3-implementation","target":"writer-contention","kind":"link"},{"source":"phase-4-verification","target":"retry-identity","kind":"link"},{"source":"phase-4-verification","target":"digest-continuity","kind":"link"},{"source":"phase-4-verification","target":"snapshot-recovery","kind":"link"},{"source":"phase-4-verification","target":"phase-6-maintenance","kind":"link"},{"source":"phase-5-release","target":"retry-identity","kind":"link"},{"source":"phase-5-release","target":"phase-6-maintenance","kind":"link"},{"source":"phase-6-maintenance","target":"http-outcomes","kind":"link"},{"source":"phase-6-maintenance","target":"verification-fixtures","kind":"link"},{"source":"phase-6-maintenance","target":"knowledge-provenance","kind":"link"},{"source":"adr-0001","target":"knowledge-provenance","kind":"link"},{"source":"adr-0001","target":"bearer-ownership","kind":"link"},{"source":"adr-0001","target":"http-outcomes","kind":"link"},{"source":"adr-0002","target":"knowledge-provenance","kind":"link"},{"source":"adr-0002","target":"posting-transaction","kind":"link"},{"source":"adr-0002","target":"writer-contention","kind":"link"},{"source":"adr-0002","target":"integer-money","kind":"link"},{"source":"adr-0002","target":"phase-4-verification","kind":"link"},{"source":"adr-0003","target":"knowledge-provenance","kind":"link"},{"source":"adr-0003","target":"retry-identity","kind":"link"},{"source":"adr-0003","target":"digest-continuity","kind":"link"},{"source":"adr-0003","target":"snapshot-recovery","kind":"link"},{"source":"adr-0004","target":"knowledge-provenance","kind":"link"},{"source":"adr-0004","target":"http-outcomes","kind":"link"},{"source":"adr-0004","target":"verification-fixtures","kind":"link"},{"source":"skill-brain-ingest","target":"knowledge-provenance","kind":"link"},{"source":"skill-brain-query","target":"knowledge-provenance","kind":"link"},{"source":"skill-brain-refine","target":"knowledge-provenance","kind":"link"},{"source":"skill-local-check","target":"knowledge-provenance","kind":"link"},{"source":"skill-simulate-transfer","target":"knowledge-provenance","kind":"link"},{"source":"phase-3-implementation","target":"req-AC-1","kind":"requirement"},{"source":"phase-4-verification","target":"req-AC-1","kind":"requirement"},{"source":"skill-simulate-transfer","target":"req-AC-1","kind":"requirement"},{"source":"phase-3-implementation","target":"req-AC-2","kind":"requirement"},{"source":"phase-3-implementation","target":"req-AC-3","kind":"requirement"},{"source":"skill-simulate-transfer","target":"req-AC-3","kind":"requirement"},{"source":"phase-4-verification","target":"req-AC-4","kind":"requirement"},{"source":"phase-4-verification","target":"req-AC-5","kind":"requirement"},{"source":"adr-0002","target":"req-BR-1","kind":"requirement"},{"source":"adr-0002","target":"req-BR-3","kind":"requirement"},{"source":"adr-0002","target":"req-BR-5","kind":"requirement"},{"source":"adr-0003","target":"req-BR-6","kind":"requirement"},{"source":"phase-2-design","target":"req-FR-1","kind":"requirement"},{"source":"phase-3-implementation","target":"req-FR-1","kind":"requirement"},{"source":"phase-4-verification","target":"req-FR-1","kind":"requirement"},{"source":"adr-0002","target":"req-FR-1","kind":"requirement"},{"source":"retry-identity","target":"req-FR-2","kind":"requirement"},{"source":"phase-2-design","target":"req-FR-2","kind":"requirement"},{"source":"phase-3-implementation","target":"req-FR-2","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-FR-2","kind":"requirement"},{"source":"adr-0003","target":"req-FR-2","kind":"requirement"},{"source":"writer-contention","target":"req-FR-3","kind":"requirement"},{"source":"phase-3-implementation","target":"req-FR-3","kind":"requirement"},{"source":"adr-0002","target":"req-FR-3","kind":"requirement"},{"source":"phase-4-verification","target":"req-FR-4","kind":"requirement"},{"source":"adr-0002","target":"req-FR-4","kind":"requirement"},{"source":"adr-0003","target":"req-FR-4","kind":"requirement"},{"source":"phase-2-design","target":"req-FR-5","kind":"requirement"},{"source":"phase-4-verification","target":"req-FR-5","kind":"requirement"},{"source":"adr-0003","target":"req-FR-5","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-IR-1","kind":"requirement"},{"source":"adr-0001","target":"req-IR-1","kind":"requirement"},{"source":"adr-0004","target":"req-IR-1","kind":"requirement"},{"source":"phase-2-design","target":"req-IR-4","kind":"requirement"},{"source":"adr-0001","target":"req-IR-4","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-IR-5","kind":"requirement"},{"source":"adr-0004","target":"req-IR-5","kind":"requirement"},{"source":"adr-0004","target":"req-IR-6","kind":"requirement"},{"source":"http-outcomes","target":"req-IR-7","kind":"requirement"},{"source":"adr-0004","target":"req-IR-7","kind":"requirement"},{"source":"adr-0001","target":"req-IR-9","kind":"requirement"},{"source":"phase-2-design","target":"req-IR-10","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-IR-11","kind":"requirement"},{"source":"adr-0001","target":"req-IR-11","kind":"requirement"},{"source":"adr-0004","target":"req-IR-11","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-1","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-NFR-1","kind":"requirement"},{"source":"adr-0002","target":"req-NFR-1","kind":"requirement"},{"source":"phase-3-implementation","target":"req-NFR-2","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-2","kind":"requirement"},{"source":"adr-0002","target":"req-NFR-2","kind":"requirement"},{"source":"integer-money","target":"req-NFR-3","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-3","kind":"requirement"},{"source":"adr-0002","target":"req-NFR-3","kind":"requirement"},{"source":"posting-transaction","target":"req-NFR-4","kind":"requirement"},{"source":"snapshot-recovery","target":"req-NFR-4","kind":"requirement"},{"source":"adr-0002","target":"req-NFR-4","kind":"requirement"},{"source":"adr-0003","target":"req-NFR-4","kind":"requirement"},{"source":"bearer-ownership","target":"req-NFR-5","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-5","kind":"requirement"},{"source":"adr-0001","target":"req-NFR-5","kind":"requirement"},{"source":"adr-0001","target":"req-NFR-6","kind":"requirement"},{"source":"adr-0004","target":"req-NFR-6","kind":"requirement"},{"source":"digest-continuity","target":"req-NFR-7","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-7","kind":"requirement"},{"source":"adr-0003","target":"req-NFR-7","kind":"requirement"},{"source":"phase-4-verification","target":"req-NFR-8","kind":"requirement"},{"source":"knowledge-provenance","target":"req-NFR-10","kind":"requirement"},{"source":"skill-brain-ingest","target":"req-NFR-10","kind":"requirement"},{"source":"skill-brain-refine","target":"req-NFR-10","kind":"requirement"},{"source":"hosted-evidence","target":"req-NFR-11","kind":"requirement"},{"source":"verification-fixtures","target":"req-NFR-11","kind":"requirement"},{"source":"knowledge-provenance","target":"req-SB-3","kind":"requirement"},{"source":"knowledge-provenance","target":"req-SB-6","kind":"requirement"},{"source":"skill-brain-ingest","target":"req-SK-1","kind":"requirement"},{"source":"phase-2-design","target":"req-SK-2","kind":"requirement"},{"source":"skill-brain-refine","target":"req-SK-2","kind":"requirement"},{"source":"phase-2-design","target":"req-SK-3","kind":"requirement"},{"source":"skill-brain-query","target":"req-SK-3","kind":"requirement"},{"source":"phase-2-design","target":"req-SK-4","kind":"requirement"},{"source":"skill-local-check","target":"req-SK-4","kind":"requirement"},{"source":"phase-4-verification","target":"req-SK-5","kind":"requirement"},{"source":"skill-simulate-transfer","target":"req-SK-5","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-TQ-1","kind":"requirement"},{"source":"phase-6-maintenance","target":"req-TQ-2","kind":"requirement"}]};
+(() => {
+  "use strict";
+  if (!DATA) { document.getElementById("empty").style.display = "grid"; return; }
+  const REPO = "https://github.com/vedant010107/Financial-Ledger-Solidino";
+  const KINDS = {
+    hub:         { label: "Index · core",      color: "#ffd27a", size: 24, ring: 0 },
+    resource:    { label: "Distilled notes",   color: "#c49bff", size: 13, ring: 190 },
+    log:         { label: "Vault log",         color: "#ffe9a8", size: 9,  ring: 190 },
+    phase:       { label: "Phase records",     color: "#ff9a5c", size: 14, ring: 340 },
+    research:    { label: "Research notes",    color: "#68d4ff", size: 11, ring: 540 },
+    adr:         { label: "ADRs",              color: "#ff6fae", size: 11, ring: 730 },
+    skill:       { label: "Agent skills",      color: "#63ffb0", size: 11, ring: 730 },
+    requirement: { label: "SRS requirements",  color: "#dfe7ff", size: 4,  ring: 960 },
+    area:        { label: "Areas",             color: "#9fb4ff", size: 10, ring: 400 },
+    archive:     { label: "Archive",           color: "#7d86a8", size: 9,  ring: 400 },
+    note:        { label: "Notes",             color: "#9fb4ff", size: 10, ring: 400 }
+  };
+  const ORDER = ["hub", "phase", "research", "resource", "adr", "skill", "requirement", "log", "area", "archive", "note"];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const nodes = DATA.nodes.map(n => ({ ...n, x: 0, y: 0, vx: 0, vy: 0, fixed: false }));
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const links = DATA.links.map(l => ({ ...l, s: byId.get(l.source), t: byId.get(l.target), pulse: Math.random() })).filter(l => l.s && l.t);
+  const neighbors = new Map(nodes.map(n => [n.id, new Set()]));
+  links.forEach(l => { neighbors.get(l.s.id).add(l.t.id); neighbors.get(l.t.id).add(l.s.id); });
+  const hidden = new Set();
+  const K = n => KINDS[n.kind] || KINDS.note;
+  const radius = n => K(n).size + Math.sqrt(n.degree || 0) * (n.kind === "requirement" ? 0.9 : 1.6);
+
+  function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+  const groups = {};
+  nodes.forEach(n => (groups[n.kind] = groups[n.kind] || []).push(n));
+  const arcs = { phase: [0.05, 0.9], research: [1.0, 1.0], adr: [0.02, 0.45], skill: [0.5, 0.45], resource: [1.35, 0.3], log: [1.75, 0.2] };
+  Object.entries(groups).forEach(([kind, list]) => {
+    list.sort((a, b) => (a.issue || 9) - (b.issue || 9) || a.title.localeCompare(b.title, undefined, { numeric: true }));
+    const ring = (KINDS[kind] || KINDS.note).ring;
+    const [start, spread] = arcs[kind] || [0, 2];
+    list.forEach((n, i) => {
+      const a = Math.PI * (start + spread * (list.length === 1 ? 0.5 : i / (list.length - (spread >= 2 ? 0 : 1)))) + (hash(n.id) - 0.5) * 0.12;
+      const r = ring * (0.92 + hash(n.id + "r") * 0.16);
+      n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
+    });
+  });
+
+  const stars = document.getElementById("stars"), sctx = stars.getContext("2d");
+  const graph = document.getElementById("graph"), ctx = graph.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  const cam = { x: 0, y: 0, k: 0.6 };
+  let starfield = [], shooting = null, nextShot = performance.now() + 4000;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    for (const c of [stars, graph]) { c.width = W * DPR; c.height = H * DPR; }
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const count = Math.round(W * H / 1800);
+    const tints = ["255,255,255", "200,220,255", "255,236,210", "190,200,255", "255,215,240"];
+    starfield = Array.from({ length: count }, (_, i) => {
+      const layer = i % 3;
+      return { x: Math.random() * W, y: Math.random() * H, layer, r: [0.5, 0.85, 1.35][layer] * (0.6 + Math.random() * 0.8),
+        a: 0.25 + Math.random() * 0.75, tw: 0.4 + Math.random() * 2.2, ph: Math.random() * 6.3, tint: tints[(Math.random() * tints.length) | 0] };
+    });
+  }
+  addEventListener("resize", resize); resize();
+
+  const sprites = {};
+  function glow(color) {
+    if (sprites[color]) return sprites[color];
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, color + "cc"); grd.addColorStop(0.25, color + "55"); grd.addColorStop(1, color + "00");
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    return (sprites[color] = c);
+  }
+
+  let warp = 1, warpStart = performance.now(), motion = !reduce, labelMode = 0;
+  const toScreen = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+  const toWorld = (x, y) => [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y];
+
+  function drawStars(t) {
+    sctx.clearRect(0, 0, W, H);
+    const w = warp;
+    for (const s of starfield) {
+      const depth = [0.015, 0.035, 0.07][s.layer];
+      let x = (s.x - cam.x * depth) % W, y = (s.y - cam.y * depth) % H;
+      if (x < 0) x += W; if (y < 0) y += H;
+      const twinkle = reduce ? 1 : 0.55 + 0.45 * Math.sin(t * 0.001 * s.tw + s.ph);
+      sctx.fillStyle = `rgba(${s.tint},${(s.a * twinkle).toFixed(3)})`;
+      if (w > 0.02) {
+        const dx = x - W / 2, dy = y - H / 2, len = w * w * 0.35 * (s.layer + 1);
+        sctx.strokeStyle = sctx.fillStyle; sctx.lineWidth = s.r;
+        sctx.beginPath(); sctx.moveTo(x, y); sctx.lineTo(x + dx * len, y + dy * len); sctx.stroke();
+      } else {
+        sctx.beginPath(); sctx.arc(x, y, s.r, 0, 6.283); sctx.fill();
+        if (s.layer === 2 && s.a > 0.85) { sctx.globalAlpha = 0.25 * twinkle; sctx.fillRect(x - s.r * 3, y - 0.3, s.r * 6, 0.6); sctx.fillRect(x - 0.3, y - s.r * 3, 0.6, s.r * 6); sctx.globalAlpha = 1; }
+      }
+    }
+    if (!reduce && motion && t > nextShot && !shooting) {
+      const fromLeft = Math.random() < 0.5;
+      shooting = { x: fromLeft ? Math.random() * W * 0.5 : W * (0.5 + Math.random() * 0.5), y: Math.random() * H * 0.4, vx: (fromLeft ? 1 : -1) * (7 + Math.random() * 5), vy: 3 + Math.random() * 2.5, life: 1 };
+      nextShot = t + 6000 + Math.random() * 9000;
+    }
+    if (shooting) {
+      const s = shooting, tail = 16;
+      const grd = sctx.createLinearGradient(s.x, s.y, s.x - s.vx * tail, s.y - s.vy * tail);
+      grd.addColorStop(0, `rgba(255,255,255,${0.9 * s.life})`); grd.addColorStop(1, "rgba(160,190,255,0)");
+      sctx.strokeStyle = grd; sctx.lineWidth = 1.6; sctx.beginPath(); sctx.moveTo(s.x, s.y); sctx.lineTo(s.x - s.vx * tail, s.y - s.vy * tail); sctx.stroke();
+      s.x += s.vx; s.y += s.vy; s.life -= 0.012;
+      if (s.life <= 0 || s.x < -200 || s.x > W + 200 || s.y > H + 200) shooting = null;
+    }
+  }
+
+  let alpha = 1;
+  function simulate() {
+    if (alpha < 0.004) return;
+    const visible = nodes.filter(n => !hidden.has(n.kind));
+    for (let i = 0; i < visible.length; i++) {
+      const a = visible[i];
+      for (let j = i + 1; j < visible.length; j++) {
+        const b = visible[j];
+        let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+        const min = (radius(a) + radius(b)) * 2.4 + 18;
+        const f = (a.kind === "requirement" && b.kind === "requirement" ? 900 : 2600) / d2 + (d2 < min * min ? 0.08 : 0);
+        const d = Math.sqrt(d2), fx = dx / d * f, fy = dy / d * f;
+        a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+      }
+    }
+    for (const l of links) {
+      if (hidden.has(l.s.kind) || hidden.has(l.t.kind)) continue;
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1;
+      const rest = l.kind === "requirement" ? 170 : 200, k = l.kind === "requirement" ? 0.0008 : 0.003;
+      const f = (d - rest) * k, fx = dx / d * f, fy = dy / d * f;
+      l.s.vx += fx; l.s.vy += fy; l.t.vx -= fx; l.t.vy -= fy;
+    }
+    for (const n of visible) {
+      const ring = K(n).ring, d = Math.hypot(n.x, n.y) || 1;
+      const pull = n.kind === "hub" ? 0.2 : 0.04;
+      const target = n.kind === "hub" ? 0 : ring;
+      n.vx += (n.x / d) * (target - d) * pull; n.vy += (n.y / d) * (target - d) * pull;
+      if (n.fixed) { n.vx = n.vy = 0; continue; }
+      n.vx *= 0.82; n.vy *= 0.82;
+      n.x += n.vx * alpha; n.y += n.vy * alpha;
+    }
+    alpha *= 0.992;
+  }
+  for (let i = 0; i < 260; i++) simulate();
+  alpha = 0.25;
+
+  function fit(animated = true) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    nodes.forEach(n => { if (hidden.has(n.kind)) return; minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); });
+    const pad = 120, k = Math.min((W - pad * 2) / (maxX - minX || 1), (H - pad * 2 - 40) / (maxY - minY || 1), 1.6);
+    flyTo((minX + maxX) / 2, (minY + maxY) / 2 + 10 / k, k, animated ? 900 : 0);
+  }
+  let flight = null;
+  function flyTo(x, y, k, ms = 800) {
+    if (!ms) { cam.x = x; cam.y = y; cam.k = k; flight = null; return; }
+    flight = { from: { ...cam }, to: { x, y, k }, start: performance.now(), ms };
+  }
+  const ease = t => 1 - Math.pow(1 - t, 3);
+
+  let hover = null, selected = null, searchHits = null, t0 = performance.now();
+  const labelText = ["Labels: auto", "Labels: all", "Labels: off"];
+  function showLabel(n) {
+    if (labelMode === 2) return n === hover || n === selected;
+    if (labelMode === 1) return true;
+    if (n === hover || n === selected) return true;
+    if (selected && neighbors.get(selected.id).has(n.id)) return true;
+    if (searchHits && searchHits.has(n.id)) return true;
+    if (n.kind === "requirement") return cam.k > 1.7;
+    if (n.kind === "hub") return true;
+    if (n.kind === "phase") return cam.k > 0.85;
+    return cam.k > 1.05;
+  }
+  function focusSet() {
+    if (selected) return new Set([selected.id, ...neighbors.get(selected.id)]);
+    if (hover) return new Set([hover.id, ...neighbors.get(hover.id)]);
+    return searchHits;
+  }
+
+  function drawGraph(t) {
+    ctx.clearRect(0, 0, W, H);
+    const focus = focusSet();
+    const [hx, hy] = toScreen(0, 0);
+    ctx.save(); ctx.setLineDash([2, 7]); ctx.lineWidth = 1;
+    for (const ring of [190, 340, 540, 730, 960]) {
+      ctx.strokeStyle = `rgba(150,170,255,${ring === 960 ? 0.05 : 0.08})`;
+      ctx.beginPath(); ctx.arc(hx, hy, ring * cam.k, 0, 6.283); ctx.stroke();
+    }
+    ctx.restore();
+    for (const l of links) {
+      if (hidden.has(l.s.kind) || hidden.has(l.t.kind)) continue;
+      const [x1, y1] = toScreen(l.s.x, l.s.y), [x2, y2] = toScreen(l.t.x, l.t.y);
+      const on = focus && focus.has(l.s.id) && focus.has(l.t.id) && (selected || hover ? (l.s === (selected || hover) || l.t === (selected || hover)) : true);
+      const base = l.kind === "requirement" ? 0.09 : 0.2;
+      const a = focus ? (on ? 0.85 : 0.03) : base;
+      const grd = ctx.createLinearGradient(x1, y1, x2, y2);
+      grd.addColorStop(0, K(l.s).color + Math.round(a * 255).toString(16).padStart(2, "0"));
+      grd.addColorStop(1, K(l.t).color + Math.round(a * 255).toString(16).padStart(2, "0"));
+      ctx.strokeStyle = grd; ctx.lineWidth = on ? 1.6 : 1;
+      const mx = (x1 + x2) / 2 + (y2 - y1) * 0.08, my = (y1 + y2) / 2 - (x2 - x1) * 0.08;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      if (!reduce && (on || (!focus && l.kind === "link"))) {
+        l.pulse = (l.pulse + (on ? 0.012 : 0.0035)) % 1;
+        const p = l.pulse, q = 1 - p;
+        const px = q * q * x1 + 2 * q * p * mx + p * p * x2, py = q * q * y1 + 2 * q * p * my + p * p * y2;
+        const size = on ? 9 : 6;
+        ctx.globalAlpha = on ? 0.95 : 0.5;
+        ctx.drawImage(glow(K(l.t).color), px - size, py - size, size * 2, size * 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+    const order = [...nodes].sort((a, b) => (a === selected) - (b === selected) || radius(a) - radius(b));
+    for (const n of order) {
+      if (hidden.has(n.kind)) continue;
+      const [x, y] = toScreen(n.x, n.y);
+      const r = Math.max(radius(n) * cam.k, n.kind === "requirement" ? 1.6 : 3);
+      if (x < -200 || y < -200 || x > W + 200 || y > H + 200) continue;
+      const dim = focus && !focus.has(n.id);
+      const color = K(n).color;
+      ctx.globalAlpha = dim ? 0.18 : 1;
+      const pulse = reduce ? 1 : 1 + 0.08 * Math.sin(t * 0.002 + hash(n.id) * 6);
+      const g = r * (n.kind === "hub" ? 5 : n.kind === "requirement" ? 5 : 3.6) * pulse;
+      ctx.drawImage(glow(color), x - g, y - g, g * 2, g * 2);
+      if (n.kind === "hub") {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.00012);
+        for (let i = 0; i < 14; i++) {
+          ctx.rotate(Math.PI * 2 / 14);
+          const len = r * (2.1 + 0.5 * Math.sin(t * 0.0015 + i));
+          const grd = ctx.createLinearGradient(0, 0, len, 0);
+          grd.addColorStop(0, "rgba(255,214,130,.45)"); grd.addColorStop(1, "rgba(255,214,130,0)");
+          ctx.fillStyle = grd; ctx.beginPath(); ctx.moveTo(r * 0.6, -r * 0.12); ctx.lineTo(len, 0); ctx.lineTo(r * 0.6, r * 0.12); ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (n.kind === "requirement") {
+        ctx.fillStyle = color; ctx.beginPath();
+        const s = r * 2.2;
+        ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill();
+      } else {
+        const body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+        body.addColorStop(0, "#ffffff"); body.addColorStop(0.35, color); body.addColorStop(1, shade(color, 0.45));
+        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+        if (n.kind === "phase") {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(-0.45);
+          ctx.strokeStyle = color + "aa"; ctx.lineWidth = Math.max(1, r * 0.16);
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.55, 0, 0.15 * Math.PI, 0.85 * Math.PI, true); ctx.stroke();
+          ctx.restore();
+        }
+        if (n.kind === "adr" || n.kind === "skill") {
+          ctx.strokeStyle = color + "88"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(x, y, r * 1.55, 0, 6.283); ctx.stroke();
+        }
+      }
+      if (n === selected) {
+        const sr = r + 8 + 3 * Math.sin(t * 0.005);
+        ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.arc(x, y, sr, t * 0.001, t * 0.001 + 6.283); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (showLabel(n)) {
+        const text = n.kind === "requirement" ? n.title : n.title.length > 46 ? n.title.slice(0, 44) + "…" : n.title;
+        const size = n.kind === "hub" ? 14 : n.kind === "requirement" ? 10.5 : 12;
+        ctx.font = `${n.kind === "hub" || n === selected ? 650 : 500} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.shadowColor = "rgba(0,0,8,.95)"; ctx.shadowBlur = 6;
+        ctx.fillStyle = n.kind === "requirement" ? "rgba(214,224,255,.8)" : "rgba(236,241,255,.95)";
+        ctx.fillText(text, x, y + r + (n.kind === "hub" ? 12 : 7));
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function shade(hex, f) {
+    const v = parseInt(hex.slice(1), 16), r = (v >> 16) * f, g = ((v >> 8) & 255) * f, b = (v & 255) * f;
+    return `rgb(${r | 0},${g | 0},${b | 0})`;
+  }
+
+  function frame() {
+    const t = performance.now();
+    if (flight) {
+      const p = Math.min(1, Math.max(0, (t - flight.start) / flight.ms)), e = ease(p);
+      cam.x = flight.from.x + (flight.to.x - flight.from.x) * e;
+      cam.y = flight.from.y + (flight.to.y - flight.from.y) * e;
+      cam.k = flight.from.k * Math.pow(flight.to.k / flight.from.k, e);
+      if (p >= 1) flight = null;
+    }
+    warp = Math.min(1, Math.max(0, 1 - (t - warpStart) / 1700));
+    if (motion && !drag) {
+      const a = 0.00022;
+      const c = Math.cos(a), s = Math.sin(a);
+      for (const n of nodes) { if (n.fixed) continue; const x = n.x; n.x = x * c - n.y * s; n.y = x * s + n.y * c; }
+    }
+    simulate();
+    drawStars(t);
+    drawGraph(t);
+    requestAnimationFrame(frame);
+  }
+
+  function pick(mx, my) {
+    let best = null, bestD = Infinity;
+    for (const n of nodes) {
+      if (hidden.has(n.kind)) continue;
+      const [x, y] = toScreen(n.x, n.y);
+      const r = Math.max(radius(n) * cam.k, 4) + 6, d = Math.hypot(mx - x, my - y);
+      if (d < r && d < bestD) { best = n; bestD = d; }
+    }
+    return best;
+  }
+  const tooltip = document.getElementById("tooltip");
+  let drag = null;
+  graph.addEventListener("pointerdown", e => {
+    graph.setPointerCapture(e.pointerId);
+    const n = pick(e.clientX, e.clientY);
+    drag = { n, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (n) n.fixed = true;
+    graph.classList.add("dragging"); flight = null;
+  });
+  graph.addEventListener("pointermove", e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 3) drag.moved = true;
+      if (drag.n) { const [wx, wy] = toWorld(e.clientX, e.clientY); drag.n.x = wx; drag.n.y = wy; alpha = Math.max(alpha, 0.3); }
+      else { cam.x = drag.cx - dx / cam.k; cam.y = drag.cy - dy / cam.k; }
+      tooltip.classList.remove("show");
+      return;
+    }
+    const n = pick(e.clientX, e.clientY);
+    hover = n;
+    graph.classList.toggle("pointing", !!n);
+    if (n) {
+      tooltip.innerHTML = `<div class="tt"><span class="dot" style="color:${K(n).color};display:inline-block;margin-right:7px"></span>${esc(n.title)}</div><div class="ts">${esc(n.summary || K(n).label)}</div>`;
+      const tx = Math.min(e.clientX + 16, W - 340), ty = Math.min(e.clientY + 16, H - 90);
+      tooltip.style.left = tx + "px"; tooltip.style.top = ty + "px"; tooltip.classList.add("show");
+    } else tooltip.classList.remove("show");
+  });
+  graph.addEventListener("pointerup", e => {
+    graph.classList.remove("dragging");
+    if (!drag) return;
+    if (drag.n) drag.n.fixed = false;
+    if (!drag.moved) { const n = pick(e.clientX, e.clientY); n ? select(n) : select(null); }
+    drag = null;
+  });
+  graph.addEventListener("pointerleave", () => { hover = null; tooltip.classList.remove("show"); });
+  graph.addEventListener("wheel", e => {
+    e.preventDefault(); flight = null;
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    cam.k = Math.min(5, Math.max(0.12, cam.k * Math.exp(-e.deltaY * 0.0015)));
+    cam.x = wx - (e.clientX - W / 2) / cam.k; cam.y = wy - (e.clientY - H / 2) / cam.k;
+  }, { passive: false });
+  graph.addEventListener("dblclick", e => { if (!pick(e.clientX, e.clientY)) fit(); });
+
+  const panel = document.getElementById("panel");
+  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+  function resolve(href, from) {
+    if (/^[a-z]+:/i.test(href)) return { external: href };
+    const base = new URL(from.path, "https://repo.invalid/");
+    const target = new URL(href, base);
+    const path = decodeURIComponent(target.pathname.slice(1));
+    const stem = path.split("/").pop().replace(/\.md$/, "");
+    const hit = nodes.find(n => n.path === path) || (path.startsWith("brain/") && byId.get(stem));
+    if (hit) return { node: hit.id };
+    return { local: "../" + path + target.hash };
+  }
+  function inline(text, from) {
+    let s = esc(text);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]/g, (m, id, label) => byId.has(id) ? `<a class="node" data-node="${esc(id)}">${esc(label || byId.get(id).title)}</a>` : esc(id));
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+      const r = resolve(href.replace(/&amp;/g, "&"), from);
+      if (r.node) return `<a class="node" data-node="${esc(r.node)}">${label}</a>`;
+      return `<a href="${esc(r.external || r.local)}" target="_blank" rel="noopener">${label}</a>`;
+    });
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+    return s;
+  }
+  function markdown(src, from) {
+    const lines = src.split("\n"), out = [];
+    let i = 0, para = [];
+    const flush = () => { if (para.length) { out.push(`<p>${inline(para.join(" "), from)}</p>`); para = []; } };
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line)) {
+        flush(); const code = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
+        out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); i++; continue;
+      }
+      const h = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (h) { flush(); if (i > 0 || h[1].length > 1) { const lvl = Math.min(5, h[1].length + 2); out.push(`<h${lvl}>${inline(h[2], from)}</h${lvl}>`); } i++; continue; }
+      if (/^\s*\|/.test(line)) {
+        flush(); const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+        const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        const [head, ...rest] = body;
+        out.push("<table><thead><tr>" + cells(head).map(c => `<th>${inline(c, from)}</th>`).join("") + "</tr></thead><tbody>" +
+          rest.map(r => "<tr>" + cells(r).map(c => `<td>${inline(c, from)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+        continue;
+      }
+      if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+        flush(); const ordered = /^\s*\d+\./.test(line), items = [];
+        while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+          let item = lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, "");
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s+/.test(lines[i])) item += " " + lines[i++].trim();
+          items.push(`<li>${inline(item, from)}</li>`);
+        }
+        out.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`); continue;
+      }
+      if (!line.trim()) { flush(); i++; continue; }
+      para.push(line.trim()); i++;
+    }
+    flush();
+    return out.join("\n");
+  }
+  function chip(n) { return `<span class="chip" data-node="${esc(n.id)}"><span class="dot" style="color:${K(n).color}"></span>${esc(n.title)}</span>`; }
+  function select(n, fly = true) {
+    selected = n;
+    if (!n) { panel.classList.remove("open"); return; }
+    document.getElementById("p-kind").innerHTML = `<span class="dot" style="color:${K(n).color}"></span>${esc(K(n).label)}`;
+    document.getElementById("p-title").textContent = n.title;
+    document.getElementById("p-path").textContent = n.path;
+    const linked = [...neighbors.get(n.id)].map(id => byId.get(id));
+    const notes = linked.filter(m => m.kind !== "requirement").sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    const reqs = linked.filter(m => m.kind === "requirement").sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+    let html = "";
+    if (n.summary) html += `<p class="summary">${inline(n.summary, n)}</p>`;
+    const meta = [];
+    if (n.owner) meta.push(["Owner", esc(n.owner)]);
+    if (n.verified) meta.push(["Verified by", esc(n.verified)]);
+    if (n.issue) meta.push(["Issue", `<a class="chip" style="padding:2px 8px" href="${REPO}/issues/${n.issue}" target="_blank" rel="noopener">#${n.issue}</a>`]);
+    meta.push(["Connections", String(linked.length)]);
+    html += `<dl class="meta">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+    const actions = [];
+    if (n.vault) actions.push(`<a href="obsidian://open?vault=brain&file=${encodeURIComponent(n.vault.replace(/\.md$/, ""))}">Open in Obsidian</a>`, `<a href="${esc(n.vault)}" target="_blank" rel="noopener">Open file</a>`);
+    else if (n.kind !== "requirement") actions.push(`<a href="../${esc(n.path)}" target="_blank" rel="noopener">Open file</a>`);
+    else actions.push(`<a href="../${esc(n.path)}" target="_blank" rel="noopener">Open the SRS</a>`);
+    actions.push(`<a href="${REPO}/blob/main/${esc(n.path)}" target="_blank" rel="noopener">View on GitHub</a>`);
+    html += `<div class="actions">${actions.join("")}</div>`;
+    if (notes.length) html += `<div class="section">Linked notes</div><div class="chips">${notes.map(chip).join("")}</div>`;
+    if (reqs.length) html += `<div class="section">${n.kind === "requirement" ? "" : "Requirements"}</div><div class="chips">${reqs.map(chip).join("")}</div>`;
+    if (n.kind === "requirement") html = html.replace('<div class="section"></div>', "");
+    if (n.sources && n.sources.length) html += `<div class="section">Sources</div><div class="md"><ul>${n.sources.map(s => `<li>${inline(s, n)}</li>`).join("")}</ul></div>`;
+    if (n.body) html += `<div class="section">Note</div><div class="md">${markdown(n.body, n)}</div>`;
+    const body = document.getElementById("p-body");
+    body.innerHTML = html; body.scrollTop = 0;
+    panel.classList.add("open");
+    if (fly) flyTo(n.x + (W > 900 ? 230 / Math.max(cam.k, 0.9) : 0), n.y, Math.max(cam.k, 0.95), 700);
+  }
+  panel.addEventListener("click", e => {
+    const t = e.target.closest("[data-node]");
+    if (t) { e.preventDefault(); select(byId.get(t.dataset.node)); }
+  });
+  document.getElementById("p-close").onclick = () => select(null);
+
+  const q = document.getElementById("q"), results = document.getElementById("results");
+  let active = 0, matches = [];
+  function runSearch() {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { searchHits = null; results.classList.remove("open"); results.innerHTML = ""; return; }
+    matches = nodes.filter(n => !hidden.has(n.kind) && (n.title + " " + n.id + " " + (n.summary || "") + " " + (n.requirements || []).join(" ")).toLowerCase().includes(term))
+      .sort((a, b) => (b.title.toLowerCase().startsWith(term)) - (a.title.toLowerCase().startsWith(term)) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    searchHits = new Set(matches.map(n => n.id));
+    active = 0;
+    results.innerHTML = matches.slice(0, 9).map((n, i) => `<li data-node="${esc(n.id)}" class="${i === 0 ? "active" : ""}"><span class="dot" style="color:${K(n).color}"></span>${esc(n.title)}<span class="rk">${esc(K(n).label)}</span></li>`).join("") || `<li style="color:var(--faint)">Nothing in this galaxy matches.</li>`;
+    results.classList.add("open");
+  }
+  q.addEventListener("input", runSearch);
+  q.addEventListener("keydown", e => {
+    const items = [...results.querySelectorAll("li[data-node]")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!items.length) return;
+      active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+      items.forEach((li, i) => li.classList.toggle("active", i === active));
+    } else if (e.key === "Enter" && items[active]) {
+      select(byId.get(items[active].dataset.node)); results.classList.remove("open"); q.blur();
+    } else if (e.key === "Escape") { q.value = ""; runSearch(); q.blur(); }
+  });
+  results.addEventListener("click", e => { const li = e.target.closest("li[data-node]"); if (li) { select(byId.get(li.dataset.node)); results.classList.remove("open"); } });
+  addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === "Escape" && document.activeElement !== q) { select(null); }
+  });
+
+  const legend = document.getElementById("legend");
+  ORDER.filter(k => groups[k]).forEach(kind => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="dot" style="color:${KINDS[kind].color}"></span>${KINDS[kind].label}<span class="n">${groups[kind].length}</span>`;
+    b.onclick = () => {
+      if (kind === "hub") { fit(); return; }
+      hidden.has(kind) ? hidden.delete(kind) : hidden.add(kind);
+      b.classList.toggle("off", hidden.has(kind)); alpha = Math.max(alpha, 0.4);
+      if (selected && hidden.has(selected.kind)) select(null);
+    };
+    legend.appendChild(b);
+  });
+  const count = k => (groups[k] || []).length;
+  document.getElementById("stats").innerHTML =
+    `<b>${count("research") + count("resource")}</b> research notes · <b>${count("phase")}</b> phases · <b>${count("adr")}</b> ADRs · <b>${count("skill")}</b> skills · <b>${count("requirement")}</b> requirements · <b>${links.length}</b> links`;
+
+  const bl = document.getElementById("btn-labels"), bm = document.getElementById("btn-motion");
+  bl.onclick = () => { labelMode = (labelMode + 1) % 3; bl.textContent = labelText[labelMode]; };
+  bm.classList.toggle("on", motion);
+  bm.onclick = () => { motion = !motion; bm.classList.toggle("on", motion); };
+  document.getElementById("btn-reset").onclick = () => { select(null); fit(); };
+  document.getElementById("btn-warp").onclick = () => { warpStart = performance.now(); cam.k *= 0.25; fit(); };
+
+  fit(false);
+  const target = { ...cam };
+  cam.k = target.k * 0.2;
+  flyTo(target.x, target.y, target.k, reduce ? 0 : 1900);
+  if (reduce) warp = 0, warpStart = -1e9;
+  const deep = decodeURIComponent(location.hash.slice(1));
+  if (byId.has(deep)) setTimeout(() => select(byId.get(deep)), 1200);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

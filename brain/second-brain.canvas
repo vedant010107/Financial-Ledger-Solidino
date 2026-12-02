@@ -1,0 +1,1081 @@
+{
+	"nodes": [
+		{
+			"id": "index",
+			"x": -280,
+			"y": -210,
+			"width": 560,
+			"height": 420,
+			"type": "file",
+			"file": "index.md",
+			"color": "3"
+		},
+		{
+			"id": "knowledge-provenance",
+			"x": -506,
+			"y": -830,
+			"width": 420,
+			"height": 260,
+			"type": "file",
+			"file": "resources/knowledge-provenance.md",
+			"color": "6"
+		},
+		{
+			"id": "log",
+			"x": 86,
+			"y": -830,
+			"width": 420,
+			"height": 260,
+			"type": "file",
+			"file": "log.md",
+			"color": "3"
+		},
+		{
+			"id": "phase-1-requirements",
+			"x": 853,
+			"y": 475,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-1-requirements.md",
+			"color": "2"
+		},
+		{
+			"id": "phase-2-design",
+			"x": 505,
+			"y": 861,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-2-design.md",
+			"color": "2"
+		},
+		{
+			"id": "phase-3-implementation",
+			"x": 30,
+			"y": 1073,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-3-implementation.md",
+			"color": "2"
+		},
+		{
+			"id": "phase-4-verification",
+			"x": -490,
+			"y": 1073,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-4-verification.md",
+			"color": "2"
+		},
+		{
+			"id": "phase-5-release",
+			"x": -965,
+			"y": 861,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-5-release.md",
+			"color": "2"
+		},
+		{
+			"id": "phase-6-maintenance",
+			"x": -1313,
+			"y": 475,
+			"width": 460,
+			"height": 300,
+			"type": "file",
+			"file": "projects/phase-6-maintenance.md",
+			"color": "2"
+		},
+		{
+			"id": "bearer-ownership",
+			"x": -1692,
+			"y": -375,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/bearer-ownership.md",
+			"color": "5"
+		},
+		{
+			"id": "http-outcomes",
+			"x": -1547,
+			"y": -821,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/http-outcomes.md",
+			"color": "5"
+		},
+		{
+			"id": "integer-money",
+			"x": -1271,
+			"y": -1201,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/integer-money.md",
+			"color": "5"
+		},
+		{
+			"id": "retry-identity",
+			"x": -891,
+			"y": -1477,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/retry-identity.md",
+			"color": "5"
+		},
+		{
+			"id": "posting-transaction",
+			"x": -445,
+			"y": -1622,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/posting-transaction.md",
+			"color": "5"
+		},
+		{
+			"id": "snapshot-recovery",
+			"x": 25,
+			"y": -1622,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/snapshot-recovery.md",
+			"color": "5"
+		},
+		{
+			"id": "writer-contention",
+			"x": 471,
+			"y": -1477,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/writer-contention.md",
+			"color": "5"
+		},
+		{
+			"id": "digest-continuity",
+			"x": 851,
+			"y": -1201,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/digest-continuity.md",
+			"color": "5"
+		},
+		{
+			"id": "hosted-evidence",
+			"x": 1127,
+			"y": -821,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/hosted-evidence.md",
+			"color": "5"
+		},
+		{
+			"id": "verification-fixtures",
+			"x": 1272,
+			"y": -375,
+			"width": 420,
+			"height": 280,
+			"type": "file",
+			"file": "inbox/verification-fixtures.md",
+			"color": "5"
+		},
+		{
+			"id": "adr-0001",
+			"x": 2045,
+			"y": 626,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### ADR 1 — HTTP boundary and identity\nAccepted\n\n`docs/adr/0001-http-boundary-and-identity.md`",
+			"color": "1"
+		},
+		{
+			"id": "adr-0002",
+			"x": 1711,
+			"y": 1281,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### ADR 2 — SQLite and balanced postings\nAccepted\n\n`docs/adr/0002-sqlite-balanced-postings.md`",
+			"color": "1"
+		},
+		{
+			"id": "adr-0003",
+			"x": 1191,
+			"y": 1801,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### ADR 3 — Replay, integrity and recovery\nAccepted\n\n`docs/adr/0003-replay-integrity-recovery.md`",
+			"color": "1"
+		},
+		{
+			"id": "adr-0004",
+			"x": 536,
+			"y": 2135,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### ADR 4 — Container errors and stalled request bodies\nProposed\n\n`docs/adr/0004-container-errors-and-stalled-bodies.md`",
+			"color": "1"
+		},
+		{
+			"id": "skill-brain-ingest",
+			"x": -190,
+			"y": 2250,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### brain-ingest\nAdd sourced Financial Ledger research to the Obsidian vault with a unique ID, trace links and an operation log entry.\n\n`.agents/skills/brain-ingest/SKILL.md`",
+			"color": "4"
+		},
+		{
+			"id": "skill-brain-query",
+			"x": -916,
+			"y": 2135,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### brain-query\nAnswer ledger questions or draft SRS and ADR passages from the Obsidian vault with source and requirement citations.\n\n`.agents/skills/brain-query/SKILL.md`",
+			"color": "4"
+		},
+		{
+			"id": "skill-brain-refine",
+			"x": -1571,
+			"y": 1801,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### brain-refine\nRefine Financial Ledger vault notes into PARA, merge duplicate research and repair note links while preserving provenance.\n\n`.agents/skills/brain-refine/SKILL.md`",
+			"color": "4"
+		},
+		{
+			"id": "skill-local-check",
+			"x": -2091,
+			"y": 1281,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### local-check\nBuild the Java 21 ledger, run its tests and check the packaged Spring service over loopback using disposable state.\n\n`.agents/skills/local-check/SKILL.md`",
+			"color": "4"
+		},
+		{
+			"id": "skill-simulate-transfer",
+			"x": -2425,
+			"y": 626,
+			"width": 380,
+			"height": 200,
+			"type": "text",
+			"text": "### simulate-transfer\nDemonstrate and verify the synthetic wallet journey including replay, concurrent spending and administrative reconciliation.\n\n`.agents/skills/simulate-transfer/SKILL.md`",
+			"color": "4"
+		},
+		{
+			"id": "req-FR-1",
+			"x": -2676,
+			"y": -337,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### FR-1\nWallet initialization\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-FR-2",
+			"x": -2565,
+			"y": -858,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### FR-2\nIdempotent transfers\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-FR-3",
+			"x": -2348,
+			"y": -1345,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### FR-3\nConcurrent balance mutability\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-FR-4",
+			"x": -2035,
+			"y": -1776,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### FR-4\nImmutable audit trail\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-FR-5",
+			"x": -1639,
+			"y": -2133,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### FR-5\nLedger reconciliation\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-1",
+			"x": -1177,
+			"y": -2400,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-1\nResponse time\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-2",
+			"x": -670,
+			"y": -2564,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-2\nBounded contention\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-3",
+			"x": -140,
+			"y": -2620,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-3\nExact integer money\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-4",
+			"x": 390,
+			"y": -2564,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-4\nAtomicity and durability\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-5",
+			"x": 897,
+			"y": -2400,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-5\nAuthorization\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-6",
+			"x": 1359,
+			"y": -2133,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-6\nValidation and confidentiality\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-7",
+			"x": 1755,
+			"y": -1776,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-7\nAudit integrity\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-8",
+			"x": 2068,
+			"y": -1345,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-8\nConcurrency correctness\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-10",
+			"x": 2285,
+			"y": -858,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-10\nKnowledge quality\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		},
+		{
+			"id": "req-NFR-11",
+			"x": 2396,
+			"y": -337,
+			"width": 280,
+			"height": 140,
+			"type": "text",
+			"text": "### NFR-11\nTest isolation and reproducibility\n\n`docs/requirements/Financial-Ledger-SRS-Final-Corrected_new-Reviewed.pdf`"
+		}
+	],
+	"edges": [
+		{
+			"id": "e0",
+			"fromNode": "bearer-ownership",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e1",
+			"fromNode": "digest-continuity",
+			"toNode": "verification-fixtures"
+		},
+		{
+			"id": "e2",
+			"fromNode": "hosted-evidence",
+			"toNode": "digest-continuity"
+		},
+		{
+			"id": "e3",
+			"fromNode": "http-outcomes",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e4",
+			"fromNode": "integer-money",
+			"toNode": "bearer-ownership"
+		},
+		{
+			"id": "e5",
+			"fromNode": "posting-transaction",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e6",
+			"fromNode": "retry-identity",
+			"toNode": "integer-money"
+		},
+		{
+			"id": "e7",
+			"fromNode": "snapshot-recovery",
+			"toNode": "writer-contention"
+		},
+		{
+			"id": "e8",
+			"fromNode": "verification-fixtures",
+			"toNode": "snapshot-recovery"
+		},
+		{
+			"id": "e9",
+			"fromNode": "writer-contention",
+			"toNode": "posting-transaction"
+		},
+		{
+			"id": "e10",
+			"fromNode": "index",
+			"toNode": "log"
+		},
+		{
+			"id": "e11",
+			"fromNode": "index",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e12",
+			"fromNode": "index",
+			"toNode": "bearer-ownership"
+		},
+		{
+			"id": "e13",
+			"fromNode": "index",
+			"toNode": "integer-money"
+		},
+		{
+			"id": "e14",
+			"fromNode": "index",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e15",
+			"fromNode": "index",
+			"toNode": "posting-transaction"
+		},
+		{
+			"id": "e16",
+			"fromNode": "index",
+			"toNode": "writer-contention"
+		},
+		{
+			"id": "e17",
+			"fromNode": "index",
+			"toNode": "snapshot-recovery"
+		},
+		{
+			"id": "e18",
+			"fromNode": "index",
+			"toNode": "verification-fixtures"
+		},
+		{
+			"id": "e19",
+			"fromNode": "index",
+			"toNode": "digest-continuity"
+		},
+		{
+			"id": "e20",
+			"fromNode": "index",
+			"toNode": "hosted-evidence"
+		},
+		{
+			"id": "e21",
+			"fromNode": "index",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e22",
+			"fromNode": "index",
+			"toNode": "phase-1-requirements"
+		},
+		{
+			"id": "e23",
+			"fromNode": "index",
+			"toNode": "phase-2-design"
+		},
+		{
+			"id": "e24",
+			"fromNode": "index",
+			"toNode": "phase-3-implementation"
+		},
+		{
+			"id": "e25",
+			"fromNode": "index",
+			"toNode": "phase-4-verification"
+		},
+		{
+			"id": "e26",
+			"fromNode": "index",
+			"toNode": "phase-5-release"
+		},
+		{
+			"id": "e27",
+			"fromNode": "index",
+			"toNode": "phase-6-maintenance"
+		},
+		{
+			"id": "e28",
+			"fromNode": "log",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e29",
+			"fromNode": "log",
+			"toNode": "bearer-ownership"
+		},
+		{
+			"id": "e30",
+			"fromNode": "log",
+			"toNode": "integer-money"
+		},
+		{
+			"id": "e31",
+			"fromNode": "log",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e32",
+			"fromNode": "log",
+			"toNode": "posting-transaction"
+		},
+		{
+			"id": "e33",
+			"fromNode": "log",
+			"toNode": "writer-contention"
+		},
+		{
+			"id": "e34",
+			"fromNode": "log",
+			"toNode": "snapshot-recovery"
+		},
+		{
+			"id": "e35",
+			"fromNode": "log",
+			"toNode": "verification-fixtures"
+		},
+		{
+			"id": "e36",
+			"fromNode": "log",
+			"toNode": "digest-continuity"
+		},
+		{
+			"id": "e37",
+			"fromNode": "log",
+			"toNode": "hosted-evidence"
+		},
+		{
+			"id": "e38",
+			"fromNode": "log",
+			"toNode": "phase-1-requirements"
+		},
+		{
+			"id": "e39",
+			"fromNode": "log",
+			"toNode": "phase-2-design"
+		},
+		{
+			"id": "e40",
+			"fromNode": "log",
+			"toNode": "phase-3-implementation"
+		},
+		{
+			"id": "e41",
+			"fromNode": "log",
+			"toNode": "phase-4-verification"
+		},
+		{
+			"id": "e42",
+			"fromNode": "log",
+			"toNode": "phase-5-release"
+		},
+		{
+			"id": "e43",
+			"fromNode": "log",
+			"toNode": "phase-6-maintenance"
+		},
+		{
+			"id": "e44",
+			"fromNode": "phase-2-design",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e45",
+			"fromNode": "phase-2-design",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e46",
+			"fromNode": "phase-3-implementation",
+			"toNode": "posting-transaction"
+		},
+		{
+			"id": "e47",
+			"fromNode": "phase-3-implementation",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e48",
+			"fromNode": "phase-3-implementation",
+			"toNode": "writer-contention"
+		},
+		{
+			"id": "e49",
+			"fromNode": "phase-4-verification",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e50",
+			"fromNode": "phase-4-verification",
+			"toNode": "digest-continuity"
+		},
+		{
+			"id": "e51",
+			"fromNode": "phase-4-verification",
+			"toNode": "snapshot-recovery"
+		},
+		{
+			"id": "e52",
+			"fromNode": "phase-4-verification",
+			"toNode": "phase-6-maintenance"
+		},
+		{
+			"id": "e53",
+			"fromNode": "phase-5-release",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e54",
+			"fromNode": "phase-5-release",
+			"toNode": "phase-6-maintenance"
+		},
+		{
+			"id": "e55",
+			"fromNode": "phase-6-maintenance",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e56",
+			"fromNode": "phase-6-maintenance",
+			"toNode": "verification-fixtures"
+		},
+		{
+			"id": "e57",
+			"fromNode": "phase-6-maintenance",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e58",
+			"fromNode": "adr-0001",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e59",
+			"fromNode": "adr-0001",
+			"toNode": "bearer-ownership"
+		},
+		{
+			"id": "e60",
+			"fromNode": "adr-0001",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e61",
+			"fromNode": "adr-0002",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e62",
+			"fromNode": "adr-0002",
+			"toNode": "posting-transaction"
+		},
+		{
+			"id": "e63",
+			"fromNode": "adr-0002",
+			"toNode": "writer-contention"
+		},
+		{
+			"id": "e64",
+			"fromNode": "adr-0002",
+			"toNode": "integer-money"
+		},
+		{
+			"id": "e65",
+			"fromNode": "adr-0002",
+			"toNode": "phase-4-verification"
+		},
+		{
+			"id": "e66",
+			"fromNode": "adr-0003",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e67",
+			"fromNode": "adr-0003",
+			"toNode": "retry-identity"
+		},
+		{
+			"id": "e68",
+			"fromNode": "adr-0003",
+			"toNode": "digest-continuity"
+		},
+		{
+			"id": "e69",
+			"fromNode": "adr-0003",
+			"toNode": "snapshot-recovery"
+		},
+		{
+			"id": "e70",
+			"fromNode": "adr-0004",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e71",
+			"fromNode": "adr-0004",
+			"toNode": "http-outcomes"
+		},
+		{
+			"id": "e72",
+			"fromNode": "adr-0004",
+			"toNode": "verification-fixtures"
+		},
+		{
+			"id": "e73",
+			"fromNode": "skill-brain-ingest",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e74",
+			"fromNode": "skill-brain-query",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e75",
+			"fromNode": "skill-brain-refine",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e76",
+			"fromNode": "skill-local-check",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e77",
+			"fromNode": "skill-simulate-transfer",
+			"toNode": "knowledge-provenance"
+		},
+		{
+			"id": "e90",
+			"fromNode": "phase-2-design",
+			"toNode": "req-FR-1",
+			"color": "6"
+		},
+		{
+			"id": "e91",
+			"fromNode": "phase-3-implementation",
+			"toNode": "req-FR-1",
+			"color": "6"
+		},
+		{
+			"id": "e92",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-FR-1",
+			"color": "6"
+		},
+		{
+			"id": "e93",
+			"fromNode": "adr-0002",
+			"toNode": "req-FR-1",
+			"color": "6"
+		},
+		{
+			"id": "e94",
+			"fromNode": "retry-identity",
+			"toNode": "req-FR-2",
+			"color": "6"
+		},
+		{
+			"id": "e95",
+			"fromNode": "phase-2-design",
+			"toNode": "req-FR-2",
+			"color": "6"
+		},
+		{
+			"id": "e96",
+			"fromNode": "phase-3-implementation",
+			"toNode": "req-FR-2",
+			"color": "6"
+		},
+		{
+			"id": "e97",
+			"fromNode": "phase-6-maintenance",
+			"toNode": "req-FR-2",
+			"color": "6"
+		},
+		{
+			"id": "e98",
+			"fromNode": "adr-0003",
+			"toNode": "req-FR-2",
+			"color": "6"
+		},
+		{
+			"id": "e99",
+			"fromNode": "writer-contention",
+			"toNode": "req-FR-3",
+			"color": "6"
+		},
+		{
+			"id": "e100",
+			"fromNode": "phase-3-implementation",
+			"toNode": "req-FR-3",
+			"color": "6"
+		},
+		{
+			"id": "e101",
+			"fromNode": "adr-0002",
+			"toNode": "req-FR-3",
+			"color": "6"
+		},
+		{
+			"id": "e102",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-FR-4",
+			"color": "6"
+		},
+		{
+			"id": "e103",
+			"fromNode": "adr-0002",
+			"toNode": "req-FR-4",
+			"color": "6"
+		},
+		{
+			"id": "e104",
+			"fromNode": "adr-0003",
+			"toNode": "req-FR-4",
+			"color": "6"
+		},
+		{
+			"id": "e105",
+			"fromNode": "phase-2-design",
+			"toNode": "req-FR-5",
+			"color": "6"
+		},
+		{
+			"id": "e106",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-FR-5",
+			"color": "6"
+		},
+		{
+			"id": "e107",
+			"fromNode": "adr-0003",
+			"toNode": "req-FR-5",
+			"color": "6"
+		},
+		{
+			"id": "e123",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-1",
+			"color": "6"
+		},
+		{
+			"id": "e124",
+			"fromNode": "phase-6-maintenance",
+			"toNode": "req-NFR-1",
+			"color": "6"
+		},
+		{
+			"id": "e125",
+			"fromNode": "adr-0002",
+			"toNode": "req-NFR-1",
+			"color": "6"
+		},
+		{
+			"id": "e126",
+			"fromNode": "phase-3-implementation",
+			"toNode": "req-NFR-2",
+			"color": "6"
+		},
+		{
+			"id": "e127",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-2",
+			"color": "6"
+		},
+		{
+			"id": "e128",
+			"fromNode": "adr-0002",
+			"toNode": "req-NFR-2",
+			"color": "6"
+		},
+		{
+			"id": "e129",
+			"fromNode": "integer-money",
+			"toNode": "req-NFR-3",
+			"color": "6"
+		},
+		{
+			"id": "e130",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-3",
+			"color": "6"
+		},
+		{
+			"id": "e131",
+			"fromNode": "adr-0002",
+			"toNode": "req-NFR-3",
+			"color": "6"
+		},
+		{
+			"id": "e132",
+			"fromNode": "posting-transaction",
+			"toNode": "req-NFR-4",
+			"color": "6"
+		},
+		{
+			"id": "e133",
+			"fromNode": "snapshot-recovery",
+			"toNode": "req-NFR-4",
+			"color": "6"
+		},
+		{
+			"id": "e134",
+			"fromNode": "adr-0002",
+			"toNode": "req-NFR-4",
+			"color": "6"
+		},
+		{
+			"id": "e135",
+			"fromNode": "adr-0003",
+			"toNode": "req-NFR-4",
+			"color": "6"
+		},
+		{
+			"id": "e136",
+			"fromNode": "bearer-ownership",
+			"toNode": "req-NFR-5",
+			"color": "6"
+		},
+		{
+			"id": "e137",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-5",
+			"color": "6"
+		},
+		{
+			"id": "e138",
+			"fromNode": "adr-0001",
+			"toNode": "req-NFR-5",
+			"color": "6"
+		},
+		{
+			"id": "e139",
+			"fromNode": "adr-0001",
+			"toNode": "req-NFR-6",
+			"color": "6"
+		},
+		{
+			"id": "e140",
+			"fromNode": "adr-0004",
+			"toNode": "req-NFR-6",
+			"color": "6"
+		},
+		{
+			"id": "e141",
+			"fromNode": "digest-continuity",
+			"toNode": "req-NFR-7",
+			"color": "6"
+		},
+		{
+			"id": "e142",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-7",
+			"color": "6"
+		},
+		{
+			"id": "e143",
+			"fromNode": "adr-0003",
+			"toNode": "req-NFR-7",
+			"color": "6"
+		},
+		{
+			"id": "e144",
+			"fromNode": "phase-4-verification",
+			"toNode": "req-NFR-8",
+			"color": "6"
+		},
+		{
+			"id": "e145",
+			"fromNode": "knowledge-provenance",
+			"toNode": "req-NFR-10",
+			"color": "6"
+		},
+		{
+			"id": "e146",
+			"fromNode": "skill-brain-ingest",
+			"toNode": "req-NFR-10",
+			"color": "6"
+		},
+		{
+			"id": "e147",
+			"fromNode": "skill-brain-refine",
+			"toNode": "req-NFR-10",
+			"color": "6"
+		},
+		{
+			"id": "e148",
+			"fromNode": "hosted-evidence",
+			"toNode": "req-NFR-11",
+			"color": "6"
+		},
+		{
+			"id": "e149",
+			"fromNode": "verification-fixtures",
+			"toNode": "req-NFR-11",
+			"color": "6"
+		}
+	]
+}

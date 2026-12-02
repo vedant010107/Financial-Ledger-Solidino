@@ -15,6 +15,8 @@ Tag `v1.0.0` on the reviewed merge commit once hosted CI passes (see docs/releas
 
 - `tools/test_interface.py`: raw-socket checks for IR-1–IR-3, IR-5–IR-7 and IR-11, run in CI.
 - `LedgerCoreTest`: Java unit and database-integration tests for retries, rollback, overflow, immutability, reversal and reconciliation (TQ-1, TQ-2).
+- `tools/demo_ledger.py`: a 13-scene, self-checking capability tour for live demonstrations (66 checks).
+- Visual second brain: `tools/brain_map.py` generates `brain/second-brain.html`, a starfield map that works offline in a browser, and `brain/second-brain.canvas` for Obsidian. The vault ships a space CSS snippet and graph colours.
 - ADRs as separate files in docs/adr, a test plan with defect log, a final report and a Stage 4 presentation runbook.
 
 ### Changed

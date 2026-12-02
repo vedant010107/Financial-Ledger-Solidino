@@ -1,0 +1,662 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+<meta charset="utf-8">
+<meta name="viewport" content="width=device-width, initial-scale=1">
+<title>Second Brain · Financial Ledger</title>
+<style>
+:root {
+  --bg: #02030a;
+  --ink: #e9eeff;
+  --muted: #8f9bc4;
+  --faint: #5b6690;
+  --glass: rgba(14, 18, 42, 0.62);
+  --glass-edge: rgba(150, 170, 255, 0.16);
+  --accent: #8fb2ff;
+  --mono: ui-monospace, "SF Mono", "JetBrains Mono", Menlo, Consolas, monospace;
+  --sans: "Inter", ui-sans-serif, system-ui, -apple-system, "Segoe UI", Roboto, sans-serif;
+}
+* { box-sizing: border-box; }
+html, body { margin: 0; height: 100%; overflow: hidden; background: var(--bg); color: var(--ink); font-family: var(--sans); }
+canvas { position: fixed; inset: 0; width: 100vw; height: 100vh; display: block; }
+#stars { z-index: 0; }
+#graph { z-index: 2; cursor: grab; }
+#graph.dragging { cursor: grabbing; }
+#graph.pointing { cursor: pointer; }
+.nebula { position: fixed; border-radius: 50%; filter: blur(70px); opacity: .5; z-index: 1; pointer-events: none; mix-blend-mode: screen; }
+.nebula.a { width: 62vmax; height: 46vmax; left: -14vmax; top: -12vmax; background: radial-gradient(closest-side, rgba(116, 60, 220, .55), rgba(60, 20, 140, .18) 60%, transparent); animation: drift 70s ease-in-out infinite alternate; }
+.nebula.b { width: 54vmax; height: 40vmax; right: -16vmax; bottom: -14vmax; background: radial-gradient(closest-side, rgba(20, 160, 220, .45), rgba(10, 60, 140, .16) 60%, transparent); animation: drift 85s ease-in-out infinite alternate-reverse; }
+.nebula.c { width: 36vmax; height: 26vmax; left: 48vw; top: 6vh; background: radial-gradient(closest-side, rgba(230, 70, 150, .28), transparent 70%); animation: drift 95s ease-in-out infinite alternate; }
+@keyframes drift { from { transform: translate(0, 0) rotate(0deg) scale(1); } to { transform: translate(4vmax, 3vmax) rotate(12deg) scale(1.12); } }
+.vignette { position: fixed; inset: 0; z-index: 3; pointer-events: none; background: radial-gradient(ellipse at center, transparent 55%, rgba(0, 0, 6, .7)); }
+.hud { position: fixed; z-index: 5; }
+.glass { background: var(--glass); border: 1px solid var(--glass-edge); backdrop-filter: blur(14px) saturate(140%); -webkit-backdrop-filter: blur(14px) saturate(140%); border-radius: 16px; box-shadow: 0 10px 40px rgba(0, 0, 0, .45), inset 0 1px 0 rgba(255, 255, 255, .05); }
+#title { left: 24px; top: 20px; padding: 16px 20px 14px; max-width: 420px; }
+#title .eyebrow { font: 600 11px/1 var(--mono); letter-spacing: .28em; color: var(--muted); text-transform: uppercase; }
+#title h1 { margin: 8px 0 6px; font-size: 30px; line-height: 1.05; letter-spacing: -.02em; font-weight: 750; background: linear-gradient(92deg, #fff 0%, #bcd0ff 40%, #c9a6ff 75%, #7fe6ff 100%); -webkit-background-clip: text; background-clip: text; color: transparent; text-shadow: 0 0 40px rgba(140, 170, 255, .25); }
+#title .stats { font-size: 12.5px; color: var(--muted); }
+#title .stats b { color: var(--ink); font-weight: 600; }
+#search { left: 50%; top: 22px; transform: translateX(-50%); width: min(440px, calc(100vw - 520px)); min-width: 240px; padding: 0; }
+#search input { width: 100%; background: transparent; border: 0; outline: 0; color: var(--ink); font: 14px var(--sans); padding: 13px 16px 13px 40px; }
+#search input::placeholder { color: var(--faint); }
+#search .icon { position: absolute; left: 14px; top: 12px; width: 16px; height: 16px; opacity: .7; }
+#results { list-style: none; margin: 0; padding: 0 6px 6px; display: none; max-height: 50vh; overflow: auto; }
+#results.open { display: block; }
+#results li { padding: 8px 10px; border-radius: 10px; cursor: pointer; display: flex; gap: 10px; align-items: center; font-size: 13px; }
+#results li:hover, #results li.active { background: rgba(140, 170, 255, .12); }
+#results .rk { margin-left: auto; font: 11px var(--mono); color: var(--faint); }
+.dot { width: 9px; height: 9px; border-radius: 50%; flex: none; box-shadow: 0 0 10px currentColor; background: currentColor; }
+#legend { left: 24px; bottom: 22px; padding: 12px 12px 10px; }
+#legend .label { font: 600 10.5px/1 var(--mono); letter-spacing: .22em; color: var(--muted); text-transform: uppercase; margin: 0 4px 10px; }
+#legend button { display: flex; width: 100%; align-items: center; gap: 10px; background: none; border: 0; color: var(--ink); font: 13px var(--sans); padding: 6px 8px; border-radius: 9px; cursor: pointer; text-align: left; }
+#legend button:hover { background: rgba(140, 170, 255, .1); }
+#legend button.off { opacity: .35; }
+#legend .n { margin-left: auto; font: 11px var(--mono); color: var(--faint); padding-left: 14px; }
+#controls { right: 24px; bottom: 22px; display: flex; gap: 8px; padding: 8px; }
+#controls button { background: rgba(255, 255, 255, .04); border: 1px solid var(--glass-edge); color: var(--ink); font: 12.5px var(--sans); padding: 8px 12px; border-radius: 10px; cursor: pointer; }
+#controls button:hover { background: rgba(140, 170, 255, .14); }
+#controls button.on { border-color: rgba(143, 178, 255, .55); box-shadow: 0 0 16px rgba(143, 178, 255, .25) inset; }
+#hint { left: 50%; bottom: 26px; transform: translateX(-50%); font-size: 12px; color: var(--faint); letter-spacing: .02em; white-space: nowrap; }
+#hint kbd { font: 11px var(--mono); border: 1px solid var(--glass-edge); border-bottom-width: 2px; border-radius: 5px; padding: 1px 5px; color: var(--muted); }
+#tooltip { position: fixed; z-index: 6; pointer-events: none; padding: 9px 12px; max-width: 320px; font-size: 12.5px; opacity: 0; transform: translateY(4px); transition: opacity .12s, transform .12s; }
+#tooltip.show { opacity: 1; transform: none; }
+#tooltip .tt { font-weight: 600; margin-bottom: 3px; }
+#tooltip .ts { color: var(--muted); line-height: 1.4; }
+#panel { right: 20px; top: 20px; bottom: 84px; width: min(460px, calc(100vw - 40px)); padding: 0; display: flex; flex-direction: column; transform: translateX(calc(100% + 40px)); transition: transform .42s cubic-bezier(.2, .8, .2, 1); }
+#panel.open { transform: none; }
+#panel header { padding: 18px 20px 14px; border-bottom: 1px solid var(--glass-edge); position: relative; }
+#panel .kind { display: inline-flex; align-items: center; gap: 8px; font: 600 10.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); }
+#panel h2 { margin: 10px 30px 6px 0; font-size: 20px; line-height: 1.25; letter-spacing: -.01em; }
+#panel .path { font: 11.5px var(--mono); color: var(--faint); word-break: break-all; }
+#panel .close { position: absolute; right: 14px; top: 14px; width: 30px; height: 30px; border-radius: 9px; border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, .04); color: var(--muted); cursor: pointer; font-size: 16px; line-height: 1; }
+#panel .scroll { overflow: auto; padding: 16px 20px 22px; flex: 1; }
+#panel .summary { font-size: 14px; line-height: 1.55; color: #d6defa; margin: 0 0 14px; }
+#panel .meta { display: grid; grid-template-columns: auto 1fr; gap: 6px 14px; font-size: 12.5px; margin-bottom: 14px; }
+#panel .meta dt { color: var(--faint); }
+#panel .meta dd { margin: 0; }
+#panel .section { font: 600 10.5px/1 var(--mono); letter-spacing: .2em; text-transform: uppercase; color: var(--muted); margin: 18px 0 9px; }
+.chips { display: flex; flex-wrap: wrap; gap: 6px; }
+.chip { display: inline-flex; align-items: center; gap: 7px; font-size: 12px; padding: 5px 9px; border-radius: 999px; border: 1px solid var(--glass-edge); background: rgba(255, 255, 255, .035); color: var(--ink); cursor: pointer; text-decoration: none; }
+.chip:hover { background: rgba(140, 170, 255, .14); }
+.chip .dot { width: 7px; height: 7px; }
+.actions { display: flex; gap: 8px; flex-wrap: wrap; margin-top: 4px; }
+.actions a { font-size: 12.5px; color: var(--ink); text-decoration: none; border: 1px solid var(--glass-edge); padding: 7px 11px; border-radius: 10px; background: rgba(143, 178, 255, .08); }
+.actions a:hover { background: rgba(143, 178, 255, .2); }
+.md { font-size: 13.5px; line-height: 1.6; color: #cdd6f6; }
+.md h3, .md h4, .md h5 { color: var(--ink); margin: 16px 0 6px; line-height: 1.3; }
+.md h3 { font-size: 15.5px; } .md h4 { font-size: 14px; } .md h5 { font-size: 13px; }
+.md p { margin: 0 0 10px; }
+.md a { color: #9cc0ff; text-decoration: none; border-bottom: 1px dotted rgba(156, 192, 255, .5); }
+.md a.node { color: #b9a2ff; border-bottom-color: rgba(185, 162, 255, .6); cursor: pointer; }
+.md code { font: 12px var(--mono); background: rgba(255, 255, 255, .06); padding: 1px 5px; border-radius: 5px; }
+.md pre { background: rgba(0, 0, 0, .35); border: 1px solid var(--glass-edge); padding: 10px 12px; border-radius: 10px; overflow: auto; font: 11.5px/1.5 var(--mono); }
+.md pre code { background: none; padding: 0; }
+.md ul, .md ol { margin: 0 0 10px; padding-left: 20px; }
+.md table { border-collapse: collapse; width: 100%; font-size: 12px; margin: 6px 0 12px; display: block; overflow: auto; }
+.md th, .md td { border: 1px solid var(--glass-edge); padding: 5px 7px; vertical-align: top; text-align: left; }
+.md th { background: rgba(140, 170, 255, .08); color: var(--ink); }
+#empty { position: fixed; inset: 0; display: none; place-items: center; z-index: 9; color: var(--muted); font-size: 15px; }
+::-webkit-scrollbar { width: 9px; height: 9px; } ::-webkit-scrollbar-thumb { background: rgba(140, 170, 255, .18); border-radius: 9px; }
+@media (max-width: 860px) { #search { left: 24px; right: 24px; top: auto; bottom: 80px; transform: none; width: auto; } #hint { display: none; } #title h1 { font-size: 24px; } #legend { display: none; } }
+</style>
+</head>
+<body>
+<canvas id="stars"></canvas>
+<div class="nebula a"></div><div class="nebula b"></div><div class="nebula c"></div>
+<canvas id="graph" aria-label="Interactive map of the Financial Ledger knowledge vault"></canvas>
+<div class="vignette"></div>
+
+<div id="title" class="hud glass">
+  <div class="eyebrow">Financial Ledger · Solidino</div>
+  <h1>Second Brain</h1>
+  <div class="stats" id="stats"></div>
+</div>
+
+<div id="search" class="hud glass">
+  <svg class="icon" viewBox="0 0 24 24" fill="none" stroke="#b8c6ff" stroke-width="2"><circle cx="11" cy="11" r="7"/><path d="m20 20-4-4"/></svg>
+  <input id="q" type="search" placeholder="Search notes, ADRs, skills or requirement IDs…" autocomplete="off" spellcheck="false">
+  <ul id="results"></ul>
+</div>
+
+<div id="legend" class="hud glass"><div class="label">Constellations</div></div>
+
+<div id="controls" class="hud glass">
+  <button id="btn-labels" title="Cycle label density">Labels: auto</button>
+  <button id="btn-motion" class="on" title="Slow galactic rotation">Orbit</button>
+  <button id="btn-warp" title="Replay the warp-in">Warp</button>
+  <button id="btn-reset" title="Fit everything in view">Reset</button>
+</div>
+
+<div id="hint" class="hud">Drag to pan · scroll to zoom · click a star to read it · <kbd>/</kbd> search · <kbd>Esc</kbd> close</div>
+<div id="tooltip" class="glass"></div>
+
+<aside id="panel" class="hud glass" aria-live="polite">
+  <header>
+    <div class="kind" id="p-kind"></div>
+    <h2 id="p-title"></h2>
+    <div class="path" id="p-path"></div>
+    <button class="close" id="p-close" aria-label="Close">×</button>
+  </header>
+  <div class="scroll" id="p-body"></div>
+</aside>
+<div id="empty">No vault data. Run <code>python tools/brain_map.py</code>.</div>
+
+<script>
+const DATA = /*__BRAIN_DATA__*/null;
+(() => {
+  "use strict";
+  if (!DATA) { document.getElementById("empty").style.display = "grid"; return; }
+  const REPO = "https://github.com/vedant010107/Financial-Ledger-Solidino";
+  const KINDS = {
+    hub:         { label: "Index · core",      color: "#ffd27a", size: 24, ring: 0 },
+    resource:    { label: "Distilled notes",   color: "#c49bff", size: 13, ring: 190 },
+    log:         { label: "Vault log",         color: "#ffe9a8", size: 9,  ring: 190 },
+    phase:       { label: "Phase records",     color: "#ff9a5c", size: 14, ring: 340 },
+    research:    { label: "Research notes",    color: "#68d4ff", size: 11, ring: 540 },
+    adr:         { label: "ADRs",              color: "#ff6fae", size: 11, ring: 730 },
+    skill:       { label: "Agent skills",      color: "#63ffb0", size: 11, ring: 730 },
+    requirement: { label: "SRS requirements",  color: "#dfe7ff", size: 4,  ring: 960 },
+    area:        { label: "Areas",             color: "#9fb4ff", size: 10, ring: 400 },
+    archive:     { label: "Archive",           color: "#7d86a8", size: 9,  ring: 400 },
+    note:        { label: "Notes",             color: "#9fb4ff", size: 10, ring: 400 }
+  };
+  const ORDER = ["hub", "phase", "research", "resource", "adr", "skill", "requirement", "log", "area", "archive", "note"];
+  const reduce = matchMedia("(prefers-reduced-motion: reduce)").matches;
+
+  const nodes = DATA.nodes.map(n => ({ ...n, x: 0, y: 0, vx: 0, vy: 0, fixed: false }));
+  const byId = new Map(nodes.map(n => [n.id, n]));
+  const links = DATA.links.map(l => ({ ...l, s: byId.get(l.source), t: byId.get(l.target), pulse: Math.random() })).filter(l => l.s && l.t);
+  const neighbors = new Map(nodes.map(n => [n.id, new Set()]));
+  links.forEach(l => { neighbors.get(l.s.id).add(l.t.id); neighbors.get(l.t.id).add(l.s.id); });
+  const hidden = new Set();
+  const K = n => KINDS[n.kind] || KINDS.note;
+  const radius = n => K(n).size + Math.sqrt(n.degree || 0) * (n.kind === "requirement" ? 0.9 : 1.6);
+
+  function hash(s) { let h = 2166136261; for (const c of s) { h ^= c.charCodeAt(0); h = Math.imul(h, 16777619); } return (h >>> 0) / 4294967296; }
+  const groups = {};
+  nodes.forEach(n => (groups[n.kind] = groups[n.kind] || []).push(n));
+  const arcs = { phase: [0.05, 0.9], research: [1.0, 1.0], adr: [0.02, 0.45], skill: [0.5, 0.45], resource: [1.35, 0.3], log: [1.75, 0.2] };
+  Object.entries(groups).forEach(([kind, list]) => {
+    list.sort((a, b) => (a.issue || 9) - (b.issue || 9) || a.title.localeCompare(b.title, undefined, { numeric: true }));
+    const ring = (KINDS[kind] || KINDS.note).ring;
+    const [start, spread] = arcs[kind] || [0, 2];
+    list.forEach((n, i) => {
+      const a = Math.PI * (start + spread * (list.length === 1 ? 0.5 : i / (list.length - (spread >= 2 ? 0 : 1)))) + (hash(n.id) - 0.5) * 0.12;
+      const r = ring * (0.92 + hash(n.id + "r") * 0.16);
+      n.x = Math.cos(a) * r; n.y = Math.sin(a) * r;
+    });
+  });
+
+  const stars = document.getElementById("stars"), sctx = stars.getContext("2d");
+  const graph = document.getElementById("graph"), ctx = graph.getContext("2d");
+  let W = 0, H = 0, DPR = 1;
+  const cam = { x: 0, y: 0, k: 0.6 };
+  let starfield = [], shooting = null, nextShot = performance.now() + 4000;
+  function resize() {
+    DPR = Math.min(window.devicePixelRatio || 1, 2); W = innerWidth; H = innerHeight;
+    for (const c of [stars, graph]) { c.width = W * DPR; c.height = H * DPR; }
+    sctx.setTransform(DPR, 0, 0, DPR, 0, 0); ctx.setTransform(DPR, 0, 0, DPR, 0, 0);
+    const count = Math.round(W * H / 1800);
+    const tints = ["255,255,255", "200,220,255", "255,236,210", "190,200,255", "255,215,240"];
+    starfield = Array.from({ length: count }, (_, i) => {
+      const layer = i % 3;
+      return { x: Math.random() * W, y: Math.random() * H, layer, r: [0.5, 0.85, 1.35][layer] * (0.6 + Math.random() * 0.8),
+        a: 0.25 + Math.random() * 0.75, tw: 0.4 + Math.random() * 2.2, ph: Math.random() * 6.3, tint: tints[(Math.random() * tints.length) | 0] };
+    });
+  }
+  addEventListener("resize", resize); resize();
+
+  const sprites = {};
+  function glow(color) {
+    if (sprites[color]) return sprites[color];
+    const c = document.createElement("canvas"); c.width = c.height = 128;
+    const g = c.getContext("2d"), grd = g.createRadialGradient(64, 64, 0, 64, 64, 64);
+    grd.addColorStop(0, color + "cc"); grd.addColorStop(0.25, color + "55"); grd.addColorStop(1, color + "00");
+    g.fillStyle = grd; g.fillRect(0, 0, 128, 128);
+    return (sprites[color] = c);
+  }
+
+  let warp = 1, warpStart = performance.now(), motion = !reduce, labelMode = 0;
+  const toScreen = (x, y) => [(x - cam.x) * cam.k + W / 2, (y - cam.y) * cam.k + H / 2];
+  const toWorld = (x, y) => [(x - W / 2) / cam.k + cam.x, (y - H / 2) / cam.k + cam.y];
+
+  function drawStars(t) {
+    sctx.clearRect(0, 0, W, H);
+    const w = warp;
+    for (const s of starfield) {
+      const depth = [0.015, 0.035, 0.07][s.layer];
+      let x = (s.x - cam.x * depth) % W, y = (s.y - cam.y * depth) % H;
+      if (x < 0) x += W; if (y < 0) y += H;
+      const twinkle = reduce ? 1 : 0.55 + 0.45 * Math.sin(t * 0.001 * s.tw + s.ph);
+      sctx.fillStyle = `rgba(${s.tint},${(s.a * twinkle).toFixed(3)})`;
+      if (w > 0.02) {
+        const dx = x - W / 2, dy = y - H / 2, len = w * w * 0.35 * (s.layer + 1);
+        sctx.strokeStyle = sctx.fillStyle; sctx.lineWidth = s.r;
+        sctx.beginPath(); sctx.moveTo(x, y); sctx.lineTo(x + dx * len, y + dy * len); sctx.stroke();
+      } else {
+        sctx.beginPath(); sctx.arc(x, y, s.r, 0, 6.283); sctx.fill();
+        if (s.layer === 2 && s.a > 0.85) { sctx.globalAlpha = 0.25 * twinkle; sctx.fillRect(x - s.r * 3, y - 0.3, s.r * 6, 0.6); sctx.fillRect(x - 0.3, y - s.r * 3, 0.6, s.r * 6); sctx.globalAlpha = 1; }
+      }
+    }
+    if (!reduce && motion && t > nextShot && !shooting) {
+      const fromLeft = Math.random() < 0.5;
+      shooting = { x: fromLeft ? Math.random() * W * 0.5 : W * (0.5 + Math.random() * 0.5), y: Math.random() * H * 0.4, vx: (fromLeft ? 1 : -1) * (7 + Math.random() * 5), vy: 3 + Math.random() * 2.5, life: 1 };
+      nextShot = t + 6000 + Math.random() * 9000;
+    }
+    if (shooting) {
+      const s = shooting, tail = 16;
+      const grd = sctx.createLinearGradient(s.x, s.y, s.x - s.vx * tail, s.y - s.vy * tail);
+      grd.addColorStop(0, `rgba(255,255,255,${0.9 * s.life})`); grd.addColorStop(1, "rgba(160,190,255,0)");
+      sctx.strokeStyle = grd; sctx.lineWidth = 1.6; sctx.beginPath(); sctx.moveTo(s.x, s.y); sctx.lineTo(s.x - s.vx * tail, s.y - s.vy * tail); sctx.stroke();
+      s.x += s.vx; s.y += s.vy; s.life -= 0.012;
+      if (s.life <= 0 || s.x < -200 || s.x > W + 200 || s.y > H + 200) shooting = null;
+    }
+  }
+
+  let alpha = 1;
+  function simulate() {
+    if (alpha < 0.004) return;
+    const visible = nodes.filter(n => !hidden.has(n.kind));
+    for (let i = 0; i < visible.length; i++) {
+      const a = visible[i];
+      for (let j = i + 1; j < visible.length; j++) {
+        const b = visible[j];
+        let dx = b.x - a.x, dy = b.y - a.y, d2 = dx * dx + dy * dy;
+        if (d2 < 1) { dx = Math.random() - 0.5; dy = Math.random() - 0.5; d2 = 1; }
+        const min = (radius(a) + radius(b)) * 2.4 + 18;
+        const f = (a.kind === "requirement" && b.kind === "requirement" ? 900 : 2600) / d2 + (d2 < min * min ? 0.08 : 0);
+        const d = Math.sqrt(d2), fx = dx / d * f, fy = dy / d * f;
+        a.vx -= fx; a.vy -= fy; b.vx += fx; b.vy += fy;
+      }
+    }
+    for (const l of links) {
+      if (hidden.has(l.s.kind) || hidden.has(l.t.kind)) continue;
+      const dx = l.t.x - l.s.x, dy = l.t.y - l.s.y, d = Math.hypot(dx, dy) || 1;
+      const rest = l.kind === "requirement" ? 170 : 200, k = l.kind === "requirement" ? 0.0008 : 0.003;
+      const f = (d - rest) * k, fx = dx / d * f, fy = dy / d * f;
+      l.s.vx += fx; l.s.vy += fy; l.t.vx -= fx; l.t.vy -= fy;
+    }
+    for (const n of visible) {
+      const ring = K(n).ring, d = Math.hypot(n.x, n.y) || 1;
+      const pull = n.kind === "hub" ? 0.2 : 0.04;
+      const target = n.kind === "hub" ? 0 : ring;
+      n.vx += (n.x / d) * (target - d) * pull; n.vy += (n.y / d) * (target - d) * pull;
+      if (n.fixed) { n.vx = n.vy = 0; continue; }
+      n.vx *= 0.82; n.vy *= 0.82;
+      n.x += n.vx * alpha; n.y += n.vy * alpha;
+    }
+    alpha *= 0.992;
+  }
+  for (let i = 0; i < 260; i++) simulate();
+  alpha = 0.25;
+
+  function fit(animated = true) {
+    let minX = Infinity, minY = Infinity, maxX = -Infinity, maxY = -Infinity;
+    nodes.forEach(n => { if (hidden.has(n.kind)) return; minX = Math.min(minX, n.x); maxX = Math.max(maxX, n.x); minY = Math.min(minY, n.y); maxY = Math.max(maxY, n.y); });
+    const pad = 120, k = Math.min((W - pad * 2) / (maxX - minX || 1), (H - pad * 2 - 40) / (maxY - minY || 1), 1.6);
+    flyTo((minX + maxX) / 2, (minY + maxY) / 2 + 10 / k, k, animated ? 900 : 0);
+  }
+  let flight = null;
+  function flyTo(x, y, k, ms = 800) {
+    if (!ms) { cam.x = x; cam.y = y; cam.k = k; flight = null; return; }
+    flight = { from: { ...cam }, to: { x, y, k }, start: performance.now(), ms };
+  }
+  const ease = t => 1 - Math.pow(1 - t, 3);
+
+  let hover = null, selected = null, searchHits = null, t0 = performance.now();
+  const labelText = ["Labels: auto", "Labels: all", "Labels: off"];
+  function showLabel(n) {
+    if (labelMode === 2) return n === hover || n === selected;
+    if (labelMode === 1) return true;
+    if (n === hover || n === selected) return true;
+    if (selected && neighbors.get(selected.id).has(n.id)) return true;
+    if (searchHits && searchHits.has(n.id)) return true;
+    if (n.kind === "requirement") return cam.k > 1.7;
+    if (n.kind === "hub") return true;
+    if (n.kind === "phase") return cam.k > 0.85;
+    return cam.k > 1.05;
+  }
+  function focusSet() {
+    if (selected) return new Set([selected.id, ...neighbors.get(selected.id)]);
+    if (hover) return new Set([hover.id, ...neighbors.get(hover.id)]);
+    return searchHits;
+  }
+
+  function drawGraph(t) {
+    ctx.clearRect(0, 0, W, H);
+    const focus = focusSet();
+    const [hx, hy] = toScreen(0, 0);
+    ctx.save(); ctx.setLineDash([2, 7]); ctx.lineWidth = 1;
+    for (const ring of [190, 340, 540, 730, 960]) {
+      ctx.strokeStyle = `rgba(150,170,255,${ring === 960 ? 0.05 : 0.08})`;
+      ctx.beginPath(); ctx.arc(hx, hy, ring * cam.k, 0, 6.283); ctx.stroke();
+    }
+    ctx.restore();
+    for (const l of links) {
+      if (hidden.has(l.s.kind) || hidden.has(l.t.kind)) continue;
+      const [x1, y1] = toScreen(l.s.x, l.s.y), [x2, y2] = toScreen(l.t.x, l.t.y);
+      const on = focus && focus.has(l.s.id) && focus.has(l.t.id) && (selected || hover ? (l.s === (selected || hover) || l.t === (selected || hover)) : true);
+      const base = l.kind === "requirement" ? 0.09 : 0.2;
+      const a = focus ? (on ? 0.85 : 0.03) : base;
+      const grd = ctx.createLinearGradient(x1, y1, x2, y2);
+      grd.addColorStop(0, K(l.s).color + Math.round(a * 255).toString(16).padStart(2, "0"));
+      grd.addColorStop(1, K(l.t).color + Math.round(a * 255).toString(16).padStart(2, "0"));
+      ctx.strokeStyle = grd; ctx.lineWidth = on ? 1.6 : 1;
+      const mx = (x1 + x2) / 2 + (y2 - y1) * 0.08, my = (y1 + y2) / 2 - (x2 - x1) * 0.08;
+      ctx.beginPath(); ctx.moveTo(x1, y1); ctx.quadraticCurveTo(mx, my, x2, y2); ctx.stroke();
+      if (!reduce && (on || (!focus && l.kind === "link"))) {
+        l.pulse = (l.pulse + (on ? 0.012 : 0.0035)) % 1;
+        const p = l.pulse, q = 1 - p;
+        const px = q * q * x1 + 2 * q * p * mx + p * p * x2, py = q * q * y1 + 2 * q * p * my + p * p * y2;
+        const size = on ? 9 : 6;
+        ctx.globalAlpha = on ? 0.95 : 0.5;
+        ctx.drawImage(glow(K(l.t).color), px - size, py - size, size * 2, size * 2);
+        ctx.globalAlpha = 1;
+      }
+    }
+    const order = [...nodes].sort((a, b) => (a === selected) - (b === selected) || radius(a) - radius(b));
+    for (const n of order) {
+      if (hidden.has(n.kind)) continue;
+      const [x, y] = toScreen(n.x, n.y);
+      const r = Math.max(radius(n) * cam.k, n.kind === "requirement" ? 1.6 : 3);
+      if (x < -200 || y < -200 || x > W + 200 || y > H + 200) continue;
+      const dim = focus && !focus.has(n.id);
+      const color = K(n).color;
+      ctx.globalAlpha = dim ? 0.18 : 1;
+      const pulse = reduce ? 1 : 1 + 0.08 * Math.sin(t * 0.002 + hash(n.id) * 6);
+      const g = r * (n.kind === "hub" ? 5 : n.kind === "requirement" ? 5 : 3.6) * pulse;
+      ctx.drawImage(glow(color), x - g, y - g, g * 2, g * 2);
+      if (n.kind === "hub") {
+        ctx.save(); ctx.translate(x, y); ctx.rotate(t * 0.00012);
+        for (let i = 0; i < 14; i++) {
+          ctx.rotate(Math.PI * 2 / 14);
+          const len = r * (2.1 + 0.5 * Math.sin(t * 0.0015 + i));
+          const grd = ctx.createLinearGradient(0, 0, len, 0);
+          grd.addColorStop(0, "rgba(255,214,130,.45)"); grd.addColorStop(1, "rgba(255,214,130,0)");
+          ctx.fillStyle = grd; ctx.beginPath(); ctx.moveTo(r * 0.6, -r * 0.12); ctx.lineTo(len, 0); ctx.lineTo(r * 0.6, r * 0.12); ctx.fill();
+        }
+        ctx.restore();
+      }
+      if (n.kind === "requirement") {
+        ctx.fillStyle = color; ctx.beginPath();
+        const s = r * 2.2;
+        ctx.moveTo(x, y - s); ctx.quadraticCurveTo(x, y, x + s, y); ctx.quadraticCurveTo(x, y, x, y + s); ctx.quadraticCurveTo(x, y, x - s, y); ctx.quadraticCurveTo(x, y, x, y - s); ctx.fill();
+      } else {
+        const body = ctx.createRadialGradient(x - r * 0.35, y - r * 0.35, r * 0.1, x, y, r);
+        body.addColorStop(0, "#ffffff"); body.addColorStop(0.35, color); body.addColorStop(1, shade(color, 0.45));
+        ctx.fillStyle = body; ctx.beginPath(); ctx.arc(x, y, r, 0, 6.283); ctx.fill();
+        if (n.kind === "phase") {
+          ctx.save(); ctx.translate(x, y); ctx.rotate(-0.45);
+          ctx.strokeStyle = color + "aa"; ctx.lineWidth = Math.max(1, r * 0.16);
+          ctx.beginPath(); ctx.ellipse(0, 0, r * 1.9, r * 0.55, 0, 0.15 * Math.PI, 0.85 * Math.PI, true); ctx.stroke();
+          ctx.restore();
+        }
+        if (n.kind === "adr" || n.kind === "skill") {
+          ctx.strokeStyle = color + "88"; ctx.lineWidth = 1;
+          ctx.beginPath(); ctx.arc(x, y, r * 1.55, 0, 6.283); ctx.stroke();
+        }
+      }
+      if (n === selected) {
+        const sr = r + 8 + 3 * Math.sin(t * 0.005);
+        ctx.strokeStyle = "rgba(255,255,255,.8)"; ctx.lineWidth = 1.4; ctx.setLineDash([4, 5]);
+        ctx.beginPath(); ctx.arc(x, y, sr, t * 0.001, t * 0.001 + 6.283); ctx.stroke(); ctx.setLineDash([]);
+      }
+      if (showLabel(n)) {
+        const text = n.kind === "requirement" ? n.title : n.title.length > 46 ? n.title.slice(0, 44) + "…" : n.title;
+        const size = n.kind === "hub" ? 14 : n.kind === "requirement" ? 10.5 : 12;
+        ctx.font = `${n.kind === "hub" || n === selected ? 650 : 500} ${size}px ${getComputedStyle(document.body).fontFamily}`;
+        ctx.textAlign = "center"; ctx.textBaseline = "top";
+        ctx.shadowColor = "rgba(0,0,8,.95)"; ctx.shadowBlur = 6;
+        ctx.fillStyle = n.kind === "requirement" ? "rgba(214,224,255,.8)" : "rgba(236,241,255,.95)";
+        ctx.fillText(text, x, y + r + (n.kind === "hub" ? 12 : 7));
+        ctx.shadowBlur = 0;
+      }
+      ctx.globalAlpha = 1;
+    }
+  }
+  function shade(hex, f) {
+    const v = parseInt(hex.slice(1), 16), r = (v >> 16) * f, g = ((v >> 8) & 255) * f, b = (v & 255) * f;
+    return `rgb(${r | 0},${g | 0},${b | 0})`;
+  }
+
+  function frame() {
+    const t = performance.now();
+    if (flight) {
+      const p = Math.min(1, Math.max(0, (t - flight.start) / flight.ms)), e = ease(p);
+      cam.x = flight.from.x + (flight.to.x - flight.from.x) * e;
+      cam.y = flight.from.y + (flight.to.y - flight.from.y) * e;
+      cam.k = flight.from.k * Math.pow(flight.to.k / flight.from.k, e);
+      if (p >= 1) flight = null;
+    }
+    warp = Math.min(1, Math.max(0, 1 - (t - warpStart) / 1700));
+    if (motion && !drag) {
+      const a = 0.00022;
+      const c = Math.cos(a), s = Math.sin(a);
+      for (const n of nodes) { if (n.fixed) continue; const x = n.x; n.x = x * c - n.y * s; n.y = x * s + n.y * c; }
+    }
+    simulate();
+    drawStars(t);
+    drawGraph(t);
+    requestAnimationFrame(frame);
+  }
+
+  function pick(mx, my) {
+    let best = null, bestD = Infinity;
+    for (const n of nodes) {
+      if (hidden.has(n.kind)) continue;
+      const [x, y] = toScreen(n.x, n.y);
+      const r = Math.max(radius(n) * cam.k, 4) + 6, d = Math.hypot(mx - x, my - y);
+      if (d < r && d < bestD) { best = n; bestD = d; }
+    }
+    return best;
+  }
+  const tooltip = document.getElementById("tooltip");
+  let drag = null;
+  graph.addEventListener("pointerdown", e => {
+    graph.setPointerCapture(e.pointerId);
+    const n = pick(e.clientX, e.clientY);
+    drag = { n, x: e.clientX, y: e.clientY, cx: cam.x, cy: cam.y, moved: false };
+    if (n) n.fixed = true;
+    graph.classList.add("dragging"); flight = null;
+  });
+  graph.addEventListener("pointermove", e => {
+    if (drag) {
+      const dx = e.clientX - drag.x, dy = e.clientY - drag.y;
+      if (Math.hypot(dx, dy) > 3) drag.moved = true;
+      if (drag.n) { const [wx, wy] = toWorld(e.clientX, e.clientY); drag.n.x = wx; drag.n.y = wy; alpha = Math.max(alpha, 0.3); }
+      else { cam.x = drag.cx - dx / cam.k; cam.y = drag.cy - dy / cam.k; }
+      tooltip.classList.remove("show");
+      return;
+    }
+    const n = pick(e.clientX, e.clientY);
+    hover = n;
+    graph.classList.toggle("pointing", !!n);
+    if (n) {
+      tooltip.innerHTML = `<div class="tt"><span class="dot" style="color:${K(n).color};display:inline-block;margin-right:7px"></span>${esc(n.title)}</div><div class="ts">${esc(n.summary || K(n).label)}</div>`;
+      const tx = Math.min(e.clientX + 16, W - 340), ty = Math.min(e.clientY + 16, H - 90);
+      tooltip.style.left = tx + "px"; tooltip.style.top = ty + "px"; tooltip.classList.add("show");
+    } else tooltip.classList.remove("show");
+  });
+  graph.addEventListener("pointerup", e => {
+    graph.classList.remove("dragging");
+    if (!drag) return;
+    if (drag.n) drag.n.fixed = false;
+    if (!drag.moved) { const n = pick(e.clientX, e.clientY); n ? select(n) : select(null); }
+    drag = null;
+  });
+  graph.addEventListener("pointerleave", () => { hover = null; tooltip.classList.remove("show"); });
+  graph.addEventListener("wheel", e => {
+    e.preventDefault(); flight = null;
+    const [wx, wy] = toWorld(e.clientX, e.clientY);
+    cam.k = Math.min(5, Math.max(0.12, cam.k * Math.exp(-e.deltaY * 0.0015)));
+    cam.x = wx - (e.clientX - W / 2) / cam.k; cam.y = wy - (e.clientY - H / 2) / cam.k;
+  }, { passive: false });
+  graph.addEventListener("dblclick", e => { if (!pick(e.clientX, e.clientY)) fit(); });
+
+  const panel = document.getElementById("panel");
+  function esc(s) { return String(s ?? "").replace(/[&<>"']/g, c => ({ "&": "&amp;", "<": "&lt;", ">": "&gt;", '"': "&quot;", "'": "&#39;" })[c]); }
+  function resolve(href, from) {
+    if (/^[a-z]+:/i.test(href)) return { external: href };
+    const base = new URL(from.path, "https://repo.invalid/");
+    const target = new URL(href, base);
+    const path = decodeURIComponent(target.pathname.slice(1));
+    const stem = path.split("/").pop().replace(/\.md$/, "");
+    const hit = nodes.find(n => n.path === path) || (path.startsWith("brain/") && byId.get(stem));
+    if (hit) return { node: hit.id };
+    return { local: "../" + path + target.hash };
+  }
+  function inline(text, from) {
+    let s = esc(text);
+    s = s.replace(/`([^`]+)`/g, "<code>$1</code>");
+    s = s.replace(/\*\*([^*]+)\*\*/g, "<strong>$1</strong>");
+    s = s.replace(/\[\[([^\]|#]+)(?:[|#]([^\]]*))?\]\]/g, (m, id, label) => byId.has(id) ? `<a class="node" data-node="${esc(id)}">${esc(label || byId.get(id).title)}</a>` : esc(id));
+    s = s.replace(/\[([^\]]+)\]\(([^)\s]+)\)/g, (m, label, href) => {
+      const r = resolve(href.replace(/&amp;/g, "&"), from);
+      if (r.node) return `<a class="node" data-node="${esc(r.node)}">${label}</a>`;
+      return `<a href="${esc(r.external || r.local)}" target="_blank" rel="noopener">${label}</a>`;
+    });
+    s = s.replace(/(^|[\s(])(https?:\/\/[^\s<)]+)/g, (m, pre, url) => `${pre}<a href="${url}" target="_blank" rel="noopener">${url}</a>`);
+    return s;
+  }
+  function markdown(src, from) {
+    const lines = src.split("\n"), out = [];
+    let i = 0, para = [];
+    const flush = () => { if (para.length) { out.push(`<p>${inline(para.join(" "), from)}</p>`); para = []; } };
+    while (i < lines.length) {
+      const line = lines[i];
+      if (/^```/.test(line)) {
+        flush(); const code = []; i++;
+        while (i < lines.length && !/^```/.test(lines[i])) code.push(lines[i++]);
+        out.push(`<pre><code>${esc(code.join("\n"))}</code></pre>`); i++; continue;
+      }
+      const h = /^(#{1,6})\s+(.*)$/.exec(line);
+      if (h) { flush(); if (i > 0 || h[1].length > 1) { const lvl = Math.min(5, h[1].length + 2); out.push(`<h${lvl}>${inline(h[2], from)}</h${lvl}>`); } i++; continue; }
+      if (/^\s*\|/.test(line)) {
+        flush(); const rows = [];
+        while (i < lines.length && /^\s*\|/.test(lines[i])) rows.push(lines[i++]);
+        const cells = r => r.trim().replace(/^\||\|$/g, "").split("|").map(c => c.trim());
+        const body = rows.filter(r => !/^\s*\|[\s:|-]+\|\s*$/.test(r));
+        const [head, ...rest] = body;
+        out.push("<table><thead><tr>" + cells(head).map(c => `<th>${inline(c, from)}</th>`).join("") + "</tr></thead><tbody>" +
+          rest.map(r => "<tr>" + cells(r).map(c => `<td>${inline(c, from)}</td>`).join("") + "</tr>").join("") + "</tbody></table>");
+        continue;
+      }
+      if (/^\s*([-*]|\d+\.)\s+/.test(line)) {
+        flush(); const ordered = /^\s*\d+\./.test(line), items = [];
+        while (i < lines.length && /^\s*([-*]|\d+\.)\s+/.test(lines[i])) {
+          let item = lines[i++].replace(/^\s*([-*]|\d+\.)\s+/, "");
+          while (i < lines.length && /^\s{2,}\S/.test(lines[i]) && !/^\s*([-*]|\d+\.)\s+/.test(lines[i])) item += " " + lines[i++].trim();
+          items.push(`<li>${inline(item, from)}</li>`);
+        }
+        out.push(ordered ? `<ol>${items.join("")}</ol>` : `<ul>${items.join("")}</ul>`); continue;
+      }
+      if (!line.trim()) { flush(); i++; continue; }
+      para.push(line.trim()); i++;
+    }
+    flush();
+    return out.join("\n");
+  }
+  function chip(n) { return `<span class="chip" data-node="${esc(n.id)}"><span class="dot" style="color:${K(n).color}"></span>${esc(n.title)}</span>`; }
+  function select(n, fly = true) {
+    selected = n;
+    if (!n) { panel.classList.remove("open"); return; }
+    document.getElementById("p-kind").innerHTML = `<span class="dot" style="color:${K(n).color}"></span>${esc(K(n).label)}`;
+    document.getElementById("p-title").textContent = n.title;
+    document.getElementById("p-path").textContent = n.path;
+    const linked = [...neighbors.get(n.id)].map(id => byId.get(id));
+    const notes = linked.filter(m => m.kind !== "requirement").sort((a, b) => ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    const reqs = linked.filter(m => m.kind === "requirement").sort((a, b) => a.title.localeCompare(b.title, undefined, { numeric: true }));
+    let html = "";
+    if (n.summary) html += `<p class="summary">${inline(n.summary, n)}</p>`;
+    const meta = [];
+    if (n.owner) meta.push(["Owner", esc(n.owner)]);
+    if (n.verified) meta.push(["Verified by", esc(n.verified)]);
+    if (n.issue) meta.push(["Issue", `<a class="chip" style="padding:2px 8px" href="${REPO}/issues/${n.issue}" target="_blank" rel="noopener">#${n.issue}</a>`]);
+    meta.push(["Connections", String(linked.length)]);
+    html += `<dl class="meta">${meta.map(([k, v]) => `<dt>${k}</dt><dd>${v}</dd>`).join("")}</dl>`;
+    const actions = [];
+    if (n.vault) actions.push(`<a href="obsidian://open?vault=brain&file=${encodeURIComponent(n.vault.replace(/\.md$/, ""))}">Open in Obsidian</a>`, `<a href="${esc(n.vault)}" target="_blank" rel="noopener">Open file</a>`);
+    else if (n.kind !== "requirement") actions.push(`<a href="../${esc(n.path)}" target="_blank" rel="noopener">Open file</a>`);
+    else actions.push(`<a href="../${esc(n.path)}" target="_blank" rel="noopener">Open the SRS</a>`);
+    actions.push(`<a href="${REPO}/blob/main/${esc(n.path)}" target="_blank" rel="noopener">View on GitHub</a>`);
+    html += `<div class="actions">${actions.join("")}</div>`;
+    if (notes.length) html += `<div class="section">Linked notes</div><div class="chips">${notes.map(chip).join("")}</div>`;
+    if (reqs.length) html += `<div class="section">${n.kind === "requirement" ? "" : "Requirements"}</div><div class="chips">${reqs.map(chip).join("")}</div>`;
+    if (n.kind === "requirement") html = html.replace('<div class="section"></div>', "");
+    if (n.sources && n.sources.length) html += `<div class="section">Sources</div><div class="md"><ul>${n.sources.map(s => `<li>${inline(s, n)}</li>`).join("")}</ul></div>`;
+    if (n.body) html += `<div class="section">Note</div><div class="md">${markdown(n.body, n)}</div>`;
+    const body = document.getElementById("p-body");
+    body.innerHTML = html; body.scrollTop = 0;
+    panel.classList.add("open");
+    if (fly) flyTo(n.x + (W > 900 ? 230 / Math.max(cam.k, 0.9) : 0), n.y, Math.max(cam.k, 0.95), 700);
+  }
+  panel.addEventListener("click", e => {
+    const t = e.target.closest("[data-node]");
+    if (t) { e.preventDefault(); select(byId.get(t.dataset.node)); }
+  });
+  document.getElementById("p-close").onclick = () => select(null);
+
+  const q = document.getElementById("q"), results = document.getElementById("results");
+  let active = 0, matches = [];
+  function runSearch() {
+    const term = q.value.trim().toLowerCase();
+    if (!term) { searchHits = null; results.classList.remove("open"); results.innerHTML = ""; return; }
+    matches = nodes.filter(n => !hidden.has(n.kind) && (n.title + " " + n.id + " " + (n.summary || "") + " " + (n.requirements || []).join(" ")).toLowerCase().includes(term))
+      .sort((a, b) => (b.title.toLowerCase().startsWith(term)) - (a.title.toLowerCase().startsWith(term)) || ORDER.indexOf(a.kind) - ORDER.indexOf(b.kind));
+    searchHits = new Set(matches.map(n => n.id));
+    active = 0;
+    results.innerHTML = matches.slice(0, 9).map((n, i) => `<li data-node="${esc(n.id)}" class="${i === 0 ? "active" : ""}"><span class="dot" style="color:${K(n).color}"></span>${esc(n.title)}<span class="rk">${esc(K(n).label)}</span></li>`).join("") || `<li style="color:var(--faint)">Nothing in this galaxy matches.</li>`;
+    results.classList.add("open");
+  }
+  q.addEventListener("input", runSearch);
+  q.addEventListener("keydown", e => {
+    const items = [...results.querySelectorAll("li[data-node]")];
+    if (e.key === "ArrowDown" || e.key === "ArrowUp") {
+      e.preventDefault(); if (!items.length) return;
+      active = (active + (e.key === "ArrowDown" ? 1 : items.length - 1)) % items.length;
+      items.forEach((li, i) => li.classList.toggle("active", i === active));
+    } else if (e.key === "Enter" && items[active]) {
+      select(byId.get(items[active].dataset.node)); results.classList.remove("open"); q.blur();
+    } else if (e.key === "Escape") { q.value = ""; runSearch(); q.blur(); }
+  });
+  results.addEventListener("click", e => { const li = e.target.closest("li[data-node]"); if (li) { select(byId.get(li.dataset.node)); results.classList.remove("open"); } });
+  addEventListener("keydown", e => {
+    if (e.key === "/" && document.activeElement !== q) { e.preventDefault(); q.focus(); q.select(); }
+    else if (e.key === "Escape" && document.activeElement !== q) { select(null); }
+  });
+
+  const legend = document.getElementById("legend");
+  ORDER.filter(k => groups[k]).forEach(kind => {
+    const b = document.createElement("button");
+    b.innerHTML = `<span class="dot" style="color:${KINDS[kind].color}"></span>${KINDS[kind].label}<span class="n">${groups[kind].length}</span>`;
+    b.onclick = () => {
+      if (kind === "hub") { fit(); return; }
+      hidden.has(kind) ? hidden.delete(kind) : hidden.add(kind);
+      b.classList.toggle("off", hidden.has(kind)); alpha = Math.max(alpha, 0.4);
+      if (selected && hidden.has(selected.kind)) select(null);
+    };
+    legend.appendChild(b);
+  });
+  const count = k => (groups[k] || []).length;
+  document.getElementById("stats").innerHTML =
+    `<b>${count("research") + count("resource")}</b> research notes · <b>${count("phase")}</b> phases · <b>${count("adr")}</b> ADRs · <b>${count("skill")}</b> skills · <b>${count("requirement")}</b> requirements · <b>${links.length}</b> links`;
+
+  const bl = document.getElementById("btn-labels"), bm = document.getElementById("btn-motion");
+  bl.onclick = () => { labelMode = (labelMode + 1) % 3; bl.textContent = labelText[labelMode]; };
+  bm.classList.toggle("on", motion);
+  bm.onclick = () => { motion = !motion; bm.classList.toggle("on", motion); };
+  document.getElementById("btn-reset").onclick = () => { select(null); fit(); };
+  document.getElementById("btn-warp").onclick = () => { warpStart = performance.now(); cam.k *= 0.25; fit(); };
+
+  fit(false);
+  const target = { ...cam };
+  cam.k = target.k * 0.2;
+  flyTo(target.x, target.y, target.k, reduce ? 0 : 1900);
+  if (reduce) warp = 0, warpStart = -1e9;
+  const deep = decodeURIComponent(location.hash.slice(1));
+  if (byId.has(deep)) setTimeout(() => select(byId.get(deep)), 1200);
+  requestAnimationFrame(frame);
+})();
+</script>
+</body>
+</html>

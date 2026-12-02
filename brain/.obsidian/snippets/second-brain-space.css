@@ -1,0 +1,94 @@
+/* Second brain in space: starfield views, glowing graph and canvas for the Financial Ledger vault. */
+body.theme-dark {
+  --background-primary: #05060f;
+  --background-primary-alt: #080a1a;
+  --background-secondary: #070918;
+  --background-secondary-alt: #0b0e22;
+  --background-modifier-border: rgba(150, 170, 255, 0.14);
+  --text-normal: #e2e8ff;
+  --text-muted: #8f9bc4;
+  --text-faint: #5b6690;
+  --interactive-accent: #8fb2ff;
+  --text-accent: #9cc0ff;
+  --link-color: #9cc0ff;
+  --graph-node: #68d4ff;
+  --graph-line: rgba(150, 170, 255, 0.22);
+  --graph-text: #e9eeff;
+  --graph-node-focused: #ffd27a;
+  --graph-node-unresolved: #5b6690;
+  --space-stars:
+    radial-gradient(1px 1px at 23px 41px, rgba(255, 255, 255, 0.9), transparent 60%),
+    radial-gradient(1px 1px at 141px 87px, rgba(200, 220, 255, 0.75), transparent 60%),
+    radial-gradient(1.4px 1.4px at 77px 163px, rgba(255, 236, 210, 0.85), transparent 60%),
+    radial-gradient(1px 1px at 193px 19px, rgba(255, 255, 255, 0.6), transparent 60%),
+    radial-gradient(1.2px 1.2px at 51px 211px, rgba(190, 200, 255, 0.8), transparent 60%),
+    radial-gradient(1px 1px at 233px 139px, rgba(255, 215, 240, 0.7), transparent 60%);
+  --space-stars-far:
+    radial-gradient(0.8px 0.8px at 13px 17px, rgba(255, 255, 255, 0.55), transparent 60%),
+    radial-gradient(0.8px 0.8px at 61px 83px, rgba(200, 220, 255, 0.45), transparent 60%),
+    radial-gradient(0.8px 0.8px at 101px 37px, rgba(255, 255, 255, 0.5), transparent 60%),
+    radial-gradient(0.8px 0.8px at 29px 109px, rgba(255, 240, 220, 0.45), transparent 60%);
+  --space-nebula:
+    radial-gradient(ellipse 60% 45% at 12% 8%, rgba(116, 60, 220, 0.28), transparent 70%),
+    radial-gradient(ellipse 55% 40% at 92% 95%, rgba(20, 160, 220, 0.22), transparent 70%),
+    radial-gradient(ellipse 35% 25% at 70% 12%, rgba(230, 70, 150, 0.14), transparent 70%),
+    #02030a;
+}
+
+.theme-dark .workspace-leaf-content[data-type="graph"] .view-content,
+.theme-dark .workspace-leaf-content[data-type="localgraph"] .view-content,
+.theme-dark .canvas-wrapper {
+  background: var(--space-stars), var(--space-stars-far), var(--space-nebula);
+  background-size: 260px 240px, 130px 130px, 100% 100%, 100% 100%, 100% 100%, 100% 100%;
+  position: relative;
+}
+
+.theme-dark .workspace-leaf-content[data-type="graph"] .view-content::before,
+.theme-dark .canvas-wrapper::before {
+  content: "";
+  position: absolute;
+  inset: 0;
+  pointer-events: none;
+  background: var(--space-stars);
+  background-size: 370px 330px;
+  background-position: 120px 60px;
+  animation: second-brain-twinkle 5s ease-in-out infinite alternate;
+  z-index: 0;
+}
+
+@keyframes second-brain-twinkle {
+  from { opacity: 0.15; }
+  to { opacity: 0.9; }
+}
+
+@media (prefers-reduced-motion: reduce) {
+  .theme-dark .workspace-leaf-content[data-type="graph"] .view-content::before,
+  .theme-dark .canvas-wrapper::before { animation: none; opacity: 0.5; }
+}
+
+.theme-dark .graph-view.color-fill { color: #68d4ff; }
+.theme-dark .graph-view.color-fill-focused { color: #ffd27a; }
+.theme-dark .graph-view.color-fill-highlight { color: #ffd27a; }
+.theme-dark .graph-view.color-fill-unresolved { color: #5b6690; }
+.theme-dark .graph-view.color-line { color: rgba(150, 170, 255, 0.22); }
+.theme-dark .graph-view.color-line-highlight { color: #ffd27a; }
+.theme-dark .graph-view.color-text { color: #e9eeff; }
+.theme-dark .graph-view.color-circle { color: #8fb2ff; }
+.theme-dark .graph-view.color-arrow { color: #8fb2ff; }
+
+.theme-dark .canvas-background { opacity: 0; }
+.theme-dark .canvas-node-container {
+  background: rgba(10, 14, 34, 0.82);
+  backdrop-filter: blur(6px);
+  border: 1px solid rgba(var(--canvas-color, 143, 178, 255), 0.55);
+  box-shadow: 0 0 26px rgba(var(--canvas-color, 143, 178, 255), 0.32), inset 0 1px 0 rgba(255, 255, 255, 0.05);
+  border-radius: 14px;
+}
+.theme-dark .canvas-node.is-focused .canvas-node-container,
+.theme-dark .canvas-node:hover .canvas-node-container {
+  box-shadow: 0 0 42px rgba(var(--canvas-color, 143, 178, 255), 0.6);
+}
+.theme-dark .canvas-node-label { color: var(--text-muted); }
+.theme-dark .canvas-edges path.canvas-display-path {
+  filter: drop-shadow(0 0 3px rgba(var(--canvas-color, 143, 178, 255), 0.85));
+}

@@ -1,5 +1,9 @@
 # Demonstrating the Financial Ledger
 
+## One-command capability tour
+
+`python tools/demo_ledger.py` starts its own disposable ledger, builds the jar if needed, and plays 13 scenes. They cover users and wallets, ownership, double-entry funding, idempotent retries, a validation wall, racing transfers and a 100-request storm, immutable history and reversals, reconciliation, tamper detection on the hash chain, restart durability and protocol hardening. Each step is checked live, and the run ends with a per-requirement scoreboard (66 checks). Add `--pause` to advance scene by scene while you narrate. The script exits nonzero if any check fails, and CI runs it with `--fast`.
+
 This is the user guide and the Phase 5 (Stage 4) presentation guide. Use synthetic data. From the repository root, with Python 3.11 or later and JAVA_HOME set to JDK 21, run these commands in order. The local check builds the jar and runs its Java tests. Both commands launch their own loopback service on an available port, create disposable credentials and clean up after execution.
 
 ```sh
@@ -36,9 +40,9 @@ The course's Stage 4 review requires six things. Plan about 15 minutes. Run step
 | # | Stage 4 requirement | Presenter | What to run and show |
 | --- | --- | --- | --- |
 | 1 | Run local-check live | macwandarell | `python tools/local_check.py`. Point to the four lines `PASS build`, `PASS tests`, `PASS startup` and `PASS GET /health`. |
-| 2 | Run the product skill end to end | 1Vedansh | `python tools/simulate_transfer.py --demo`. Narrate the table above in rupees (10000 paise = ₹100). End on 7000/3000 and four postings with eight entries. |
+| 2 | Run the product skill end to end | 1Vedansh | `python tools/simulate_transfer.py --demo`. Narrate the table above in rupees (10000 paise = ₹100). End on 7000/3000 and four postings with eight entries. Then run `python tools/demo_ledger.py --pause` for the full tour. |
 | 3 | Live demonstration of the FRs in a client | 1Vedansh | Start the persistent jar (README), import `docs/design/openapi.json` into Postman, Bruno or use curl. Show FR-1 register and wallet, FR-2 the same transfer twice (`Idempotent-Replayed: true`), FR-3 two parallel requests, FR-4 a reversal and the entry history, FR-5 `GET /admin/reconcile`. |
-| 4 | Run brain-query live | vedant010107 | Ask "What happens if the transfer commits but the client loses the response?" and follow the answer to [retry-identity](../brain/inbox/retry-identity.md). Then ask for production throughput to show how the skill reports a gap. |
+| 4 | Run brain-query live | vedant010107 | Open `brain/second-brain.html` to show the knowledge galaxy, then ask "What happens if the transfer commits but the client loses the response?" and follow the answer to [retry-identity](../brain/inbox/retry-identity.md). Then ask for production throughput to show how the skill reports a gap. |
 | 5 | Walk one requirement from note to ADR, code and test | vedant010107 | Use the worked example at the end of the [requirement trace](traceability.md): retry-identity → ADR 3 → `WalletLedger.replay` → restart case in `tools/test_transfers.py` and `LedgerCoreTest`. |
 | 6 | Final release tag | macwandarell | Show the tag on GitHub after the reviewed release commit passes CI (see the [final report](release/final-report.md)). |
 

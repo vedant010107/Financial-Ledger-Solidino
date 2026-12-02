@@ -36,3 +36,9 @@ The curl walkthrough in the demo guide was run against a temporary server: the r
 **What did not.** The Phase 2 design already called for sanitized container errors and a timed idle check, but no exit gate required evidence for them, so the gap survived three phases.
 
 **What to change.** Make each phase's exit gate require one executable check per IR row, not only per FR row.
+
+## Visual second brain and demonstration script
+
+On the same day, macwandarell asked for a more visual vault and a ready-to-present demo. `tools/brain_map.py` reads every vault page, ADR, skill and SRS requirement ID and writes two views. `second-brain.html` is a self-contained starfield graph for any browser. `second-brain.canvas` is the Obsidian canvas. CI fails if either is stale. The map holds 69 nodes and 162 links, and headless Chrome on macOS rendered it with no console errors. `tools/demo_ledger.py` plays 13 scenes on a disposable ledger. On macOS all 66 live checks passed in about 15 s with `--fast`.
+
+During the demo, a storm of 120 simultaneous connections overflowed Tomcat's default accept queue of 100, and some connections were refused at the socket level. The script now sends 100 requests and resends any dropped connection with the same Idempotency-Key, which demonstrates FR-2 under load.

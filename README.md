@@ -12,6 +12,7 @@ You need JDK 21 (selected through `JAVA_HOME`) and Python 3.11 or later. From th
 bash mvnw -B clean verify            # Windows: .\mvnw.cmd -B clean verify
 python tools/local_check.py          # build, tests, start, GET /health, stop
 python tools/simulate_transfer.py --demo
+python tools/demo_ledger.py            # full capability tour, 13 scenes, self-checking
 ```
 
 For a persistent local instance, set `LEDGER_ADMIN_TOKEN` to a random secret of at least 16 characters and run `java -jar target/financial-ledger-1.0.0.jar`. It binds to 127.0.0.1:8000 and stores ledger.db in the working directory. Pick another file with `--ledger.db-path=<path>`; a data directory the service creates is private to the operator. The [demonstration guide](docs/demo.md) walks through all nine operations with a client.
@@ -41,10 +42,12 @@ Each Python check starts the packaged jar on an ephemeral loopback port with a t
 | `python tools/test_audit_recovery.py` | FR-4, FR-5, AC-4, AC-5, NFR-3, NFR-8: reversals, corruption, backup, 100 concurrent clients |
 | `python tools/test_reconciliation.py` | AC-5 reconciliation independently of reversals |
 | `python tools/benchmark_transfers.py` | NFR-1 latency on a reconciled 10,000-posting ledger |
+| `python tools/demo_ledger.py` | Presentation tour of every capability with 66 live checks (`--pause` waits for Enter between scenes, `--fast` for CI) |
+| `python tools/brain_map.py` | Regenerates the visual second brain; `--check` fails if it is stale |
 | `python -m unittest discover -s tests -v`, `python tools/brain.py`, `python tools/check_skills.py` | brain-ingest tests, vault schema and links, skill metadata (SK-1, NFR-10) |
 
 CI runs all of these on Windows and Ubuntu for every push and PR and scans Git history for secrets ([workflow](.github/workflows/checks.yml)).
 
 ## Knowledge vault
 
-Open brain/ as an Obsidian vault and start at [the index](brain/index.md). Research notes enter through the brain-ingest skill. Phase records live in brain/projects. Skills are in `.agents/skills`.
+Open brain/ as an Obsidian vault and start at [the index](brain/index.md). For the visual second brain, open [brain/second-brain.html](brain/second-brain.html) in any browser (a starfield galaxy of notes, ADRs, skills and requirements) or brain/second-brain.canvas in Obsidian. Research notes enter through the brain-ingest skill. Phase records live in brain/projects. Skills are in `.agents/skills`.
