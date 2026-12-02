@@ -25,7 +25,7 @@ jobs:
       - name: Simulate a transfer and reconcile
         run: python tools/simulate_transfer.py
       - name: Verify reversals, audit integrity, concurrency and recovery
-        run: python tools/test_day4.py
+        run: python tools/test_audit_recovery.py
       - name: Measure transfer latency on a reconciled 10000-posting ledger
         run: python tools/benchmark_day4.py
       - name: Verify reconciliation and recovery

@@ -81,6 +81,27 @@ class LedgerCoreTest {
     }
 
     @Test
+    void failedRequestRollsBackAndLeavesKeyReusable() {
+        String asha = user("Asha");
+        String a = wallet(asha, "INR");
+        String b = wallet(user("Ben"), "INR");
+        rejects("insufficient_funds", () -> ledger.post(asha, "spend", a, b, 1));
+        assertThat(count("retries")).isZero();
+
+        ledger.post("administrator", "fund", null, a, 1);
+        assertThat(ledger.post(asha, "spend", a, b, 1).replay()).isFalse();
+
+        // A failure after the first write of a transaction leaves nothing behind (TQ-2).
+        int users = count("users");
+        assertThatThrownBy(() -> store.write(db -> {
+            db.update("INSERT INTO users VALUES(?,?,?)", "00000000-0000-4000-8000-000000000000", "Ghost",
+                    new byte[32]);
+            throw new IllegalStateException("injected failure");
+        })).isInstanceOf(IllegalStateException.class);
+        assertThat(count("users")).isEqualTo(users);
+    }
+
+    @Test
     void checkedArithmeticRejectsOverflowWithoutPartialEffect() {
         String owner = user("Max");
         String usd = wallet(owner, "USD");

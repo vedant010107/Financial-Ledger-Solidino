@@ -6,8 +6,7 @@ import secrets
 import sqlite3
 import tempfile
 import threading
-from simulate_transfer import Client
-from test_day3 import service
+from ledger_client import Client, service
 
 
 def run(directory, restored, admin):
