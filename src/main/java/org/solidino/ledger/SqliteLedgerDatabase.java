@@ -20,7 +20,14 @@ class SqliteLedgerDatabase implements LedgerDatabase {
 
     SqliteLedgerDatabase(@Value("${ledger.db-path:ledger.db}") String location) throws IOException, SQLException {
         Path file = Path.of(location).toAbsolutePath();
-        Files.createDirectories(file.getParent());
+        Path directory = file.getParent();
+        if (!Files.exists(directory) && directory.getFileSystem().supportedFileAttributeViews().contains("posix")) {
+            // IR-1: a data directory created by the service is private to the operator.
+            // An existing directory (for example the working directory) is left unchanged.
+            Files.createDirectories(directory, PosixFilePermissions.asFileAttribute(PosixFilePermissions.fromString("rwx------")));
+        } else {
+            Files.createDirectories(directory);
+        }
         try {
             Files.createFile(file);
         } catch (FileAlreadyExistsException existing) {
