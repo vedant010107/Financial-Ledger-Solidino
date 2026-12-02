@@ -19,3 +19,5 @@ A client needs to distinguish a missing credential (401), insufficient permissio
 
 - https://www.rfc-editor.org/rfc/rfc9110#section-15
 - Reviewed Financial Ledger SRS, IR-7
+
+Research owner: Vedant Savani (`vedant010107`). Verified by Vedansh Patel (`1Vedansh`), per the team’s confirmation on 28 November 2026.

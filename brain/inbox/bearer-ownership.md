@@ -19,3 +19,5 @@ Possession of a bearer token is sufficient to present it. The ledger must separa
 
 - https://www.rfc-editor.org/rfc/rfc6750#section-1.2
 - Reviewed Financial Ledger SRS, NFR-5
+
+Research owner: Vedant Savani (`vedant010107`). Verified by Darell Macwan (`macwandarell`), per the team’s confirmation on 28 November 2026.
