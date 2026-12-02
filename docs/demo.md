@@ -1,6 +1,6 @@
 # Demonstrating the Financial Ledger
 
-Use synthetic data. From the repository root with Python 3.12 and JAVA_HOME set to JDK 21, run these commands in order. The local check builds the jar and runs its Java tests. Both commands launch their own loopback service on an available port, create disposable credentials and clean up after execution.
+This is the user guide and the Phase 5 (Stage 4) presentation guide. Use synthetic data. From the repository root, with Python 3.11 or later and JAVA_HOME set to JDK 21, run these commands in order. The local check builds the jar and runs its Java tests. Both commands launch their own loopback service on an available port, create disposable credentials and clean up after execution.
 
 ```sh
 python tools/local_check.py
@@ -23,4 +23,41 @@ Fund the source through POST /admin/fund with the administrator bearer, a fresh 
 
 ## Knowledge and audit walkthrough
 
-Invoke brain-query with “What happens if the transfer commits but the client loses the response?” Follow the retry-identity note into ADR 3, the replay implementation and the restart test. The [retry-identity note](../brain/inbox/retry-identity.md) records the source and requirement. Then ask for measured production throughput: the vault contains a synthetic reference benchmark only. For an integrity question, explain that deleting a valid suffix requires an externally trusted chain head to detect. Show the Day 4 backup/restore and corruption results. [Day 4 verification](../brain/projects/day-4-verification.md)
+Invoke brain-query with “What happens if the transfer commits but the client loses the response?” Follow the retry-identity note into [ADR 3](adr/0003-replay-integrity-recovery.md), the replay implementation and the restart test. The [retry-identity note](../brain/inbox/retry-identity.md) records the source and requirement. Then ask for measured production throughput: the vault contains a synthetic reference benchmark only. For an integrity question, explain that deleting a valid suffix requires an externally trusted chain head to detect. Show the Phase 4 backup/restore and corruption results in [phase-4-verification](../brain/projects/phase-4-verification.md).
+
+## Error responses
+
+Every error, including those Tomcat rejects before the application sees the request, is JSON: `{"error":{"code":"...","message":"..."}}` with `Cache-Control: no-store` and `X-Content-Type-Options: nosniff`. The main codes are listed in [the OpenAPI contract](design/openapi.json). Connector-level codes are `bad_request`, `length_required` (chunked body), `body_too_large`, `headers_too_large`, `request_timeout` (body stalled for 15 s), `not_implemented` and `http_version_not_supported`. An idle or stalled connection closes after 15 seconds.
+
+## Stage 4 presentation runbook
+
+The course's Stage 4 review requires six things. Plan about 15 minutes. Run steps 1–3 before the audience arrives if the network or laptop is slow, and keep their output on screen.
+
+| # | Stage 4 requirement | Presenter | What to run and show |
+| --- | --- | --- | --- |
+| 1 | Run local-check live | macwandarell | `python tools/local_check.py`. Point to the four lines `PASS build`, `PASS tests`, `PASS startup` and `PASS GET /health`. |
+| 2 | Run the product skill end to end | 1Vedansh | `python tools/simulate_transfer.py --demo`. Narrate the table above in rupees (10000 paise = ₹100). End on 7000/3000 and four postings with eight entries. |
+| 3 | Live demonstration of the FRs in a client | 1Vedansh | Start the persistent jar (README), import `docs/design/openapi.json` into Postman, Bruno or use curl. Show FR-1 register and wallet, FR-2 the same transfer twice (`Idempotent-Replayed: true`), FR-3 two parallel requests, FR-4 a reversal and the entry history, FR-5 `GET /admin/reconcile`. |
+| 4 | Run brain-query live | vedant010107 | Ask "What happens if the transfer commits but the client loses the response?" and follow the answer to [retry-identity](../brain/inbox/retry-identity.md). Then ask for production throughput to show how the skill reports a gap. |
+| 5 | Walk one requirement from note to ADR, code and test | vedant010107 | Use the worked example at the end of the [requirement trace](traceability.md): retry-identity → ADR 3 → `WalletLedger.replay` → restart case in `tools/test_transfers.py` and `LedgerCoreTest`. |
+| 6 | Final release tag | macwandarell | Show the tag on GitHub after the reviewed release commit passes CI (see the [final report](release/final-report.md)). |
+
+Each member then explains their own contribution using the phase table in the [plan](plan/waterfall-plan.md).
+
+### curl version of step 3
+
+On macOS or Linux, with the jar running in another terminal:
+
+```sh
+export BASE=http://127.0.0.1:8000 ADMIN="$LEDGER_ADMIN_TOKEN"
+ASHA=$(curl -s -X POST $BASE/users -H 'Content-Type: application/json' -d '{"name":"Asha"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+BEN=$(curl -s -X POST $BASE/users -H 'Content-Type: application/json' -d '{"name":"Ben"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["token"])')
+WA=$(curl -s -X POST $BASE/wallets -H "Authorization: Bearer $ASHA" -H 'Content-Type: application/json' -d '{"currency":"INR"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["wallet_id"])')
+WB=$(curl -s -X POST $BASE/wallets -H "Authorization: Bearer $BEN" -H 'Content-Type: application/json' -d '{"currency":"INR"}' | python3 -c 'import json,sys;print(json.load(sys.stdin)["wallet_id"])')
+curl -s -X POST $BASE/admin/fund -H "Authorization: Bearer $ADMIN" -H 'Idempotency-Key: fund-1' -H 'Content-Type: application/json' -d "{\"wallet_id\":\"$WA\",\"amount_minor\":10000}"; echo
+for i in 1 2; do curl -si -X POST $BASE/transfers -H "Authorization: Bearer $ASHA" -H 'Idempotency-Key: t-1' -H 'Content-Type: application/json' -d "{\"from_wallet_id\":\"$WA\",\"to_wallet_id\":\"$WB\",\"amount_minor\":3000}" | grep -E 'HTTP/|Idempotent|transaction'; done
+curl -s $BASE/wallets/$WA/entries -H "Authorization: Bearer $ASHA"; echo
+curl -s $BASE/admin/reconcile -H "Authorization: Bearer $ADMIN"; echo
+```
+
+The second transfer prints `Idempotent-Replayed: true` and the same transaction ID, and Asha's balance stays 7000. Tokens are shown once at registration, so keep them in shell variables rather than on screen.
