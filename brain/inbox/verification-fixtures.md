@@ -19,3 +19,5 @@ JUnit provides temporary directories for isolated tests. Allocate a new file-bac
 
 - https://docs.junit.org/current/writing-tests/annotations.html
 - Reviewed Financial Ledger SRS, NFR-11
+
+Research owner: Vedansh Patel (`1Vedansh`). Verified by Vedant Savani (`vedant010107`), per the team’s confirmation on 28 November 2026.
