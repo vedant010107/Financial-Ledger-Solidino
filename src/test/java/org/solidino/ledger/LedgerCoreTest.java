@@ -121,7 +121,13 @@ class LedgerCoreTest {
         ledger.post("administrator", "fund", null, a, 500);
         for (String statement : List.of("UPDATE postings SET amount_minor=1", "DELETE FROM postings",
                 "UPDATE entries SET amount_minor=1", "DELETE FROM entries",
-                "UPDATE retries SET status=201", "DELETE FROM retries")) {
+                "UPDATE retries SET status=201", "DELETE FROM retries",
+                // REPLACE resolves a conflict by deleting the old row; it must not bypass the triggers.
+                "INSERT OR REPLACE INTO postings SELECT sequence,id,kind,currency,amount_minor,"
+                        + "'2000-01-01T00:00:00.000Z',original_id,digest FROM postings",
+                "REPLACE INTO entries SELECT * FROM entries",
+                "INSERT OR REPLACE INTO retries SELECT caller,operation,retry_key,fingerprint,posting_id,status,"
+                        + "X'00' FROM retries")) {
             assertThatThrownBy(() -> store.write(db -> db.update(statement)))
                     .as(statement).isInstanceOf(DataAccessException.class);
         }

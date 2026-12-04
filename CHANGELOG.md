@@ -10,6 +10,7 @@ Tag `v1.0.0` on the reviewed merge commit once hosted CI passes (see docs/releas
 - An `Accept: text/html` header no longer produces Spring's HTML error page; every response is JSON.
 - A request whose body stalls now gets 408 `request_timeout` and closes after the 15-second idle limit instead of about 30 seconds.
 - A data directory created for `--ledger.db-path` is now private to the operator (0700 on POSIX).
+- `INSERT OR REPLACE` can no longer overwrite a committed posting, entry or retry record: every connection enables `recursive_triggers`, so the immutability triggers also fire on the delete that REPLACE performs (FR-4).
 
 ### Added
 

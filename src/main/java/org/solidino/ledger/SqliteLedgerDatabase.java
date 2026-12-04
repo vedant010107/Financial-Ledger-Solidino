@@ -77,6 +77,9 @@ class SqliteLedgerDatabase implements LedgerDatabase {
         try (Connection connection = DriverManager.getConnection(url); Statement sql = connection.createStatement()) {
             sql.execute("PRAGMA busy_timeout=5000");
             sql.execute("PRAGMA foreign_keys=ON");
+            // FR-4: REPLACE deletes the conflicting row; with recursive triggers the immutability
+            // triggers fire for that delete too, so INSERT OR REPLACE cannot overwrite history.
+            sql.execute("PRAGMA recursive_triggers=ON");
             sql.execute("PRAGMA synchronous=FULL");
             sql.execute(write ? "BEGIN IMMEDIATE" : "BEGIN");
             try {

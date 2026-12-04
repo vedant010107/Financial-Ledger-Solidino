@@ -49,6 +49,7 @@ This is the Phase 4 (Stage 3) test deliverable, updated in Phase 6. It covers TQ
 | D8 | 6 Maintenance | A stalled request body held the connection for about 30 s, against the 15 s + 5 s limit (IR-11) | 408 request_timeout without draining | `test_interface.py` idle cases | Fixed locally, review pending |
 | D9 | 6 Maintenance | A data directory the service created was world-readable (IR-1) | Create with 0700 on POSIX | `test_interface.py` permission case | Fixed locally, review pending |
 | D10 | 6 Maintenance | No Java unit or integration tests for TQ-1/TQ-2 (test gap) | Added `LedgerCoreTest` | `mvnw clean verify` | Fixed locally, review pending |
+| D11 | 6 Maintenance | `INSERT OR REPLACE` overwrote a committed posting: SQLite skips DELETE triggers on REPLACE unless recursive triggers are on (FR-4) | `PRAGMA recursive_triggers=ON` on every connection in SqliteLedgerDatabase | REPLACE cases in `LedgerCoreTest.committedRecordsAreImmutable` | Fixed locally, review pending |
 
 Per the course workflow, D6–D10 each need a GitHub issue. Draft issue texts are prepared outside the repository for the team to open.
 
